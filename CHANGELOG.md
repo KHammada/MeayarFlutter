@@ -23,6 +23,7 @@
 ### Added
 
 * `MeayarTypography` has all 36 official text styles (17 new, such as `headingXlRegular` and `textLgBold`) and a `scale` option for the official tablet and desktop sizes.
+* `MeayarSyriaIcons`: the official Syria icons (emblem, flag and governorate landmarks), each in line and `Fill` variants.
 * `validator` and `onSaved` on `MeayarTextField` and `MeayarSelect`; both work inside a `Form`.
 * `MeayarToast.show`: stacked toasts, newest on top. 5 s by default; errors stay until closed.
 * `MeayarHighContrast` wrapper. Apps wrap themselves; the accessibility toolbar only reports the toggle.
