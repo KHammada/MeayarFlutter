@@ -53,6 +53,7 @@ export 'src/components/navigation/meayar_tabs.dart';
 export 'src/components/navigation/meayar_breadcrumbs.dart';
 export 'src/components/navigation/meayar_pagination.dart';
 export 'src/components/navigation/meayar_stepper.dart';
+export 'src/components/navigation/meayar_timeline.dart';
 
 export 'src/components/navigation/meayar_link.dart';
 export 'src/components/navigation/meayar_language_switcher.dart';

@@ -60,6 +60,8 @@ class MeayarLocalizations {
     this.loadingLabel = 'جارٍ التحميل',
     this.completedLabel = 'مكتملة',
     this.currentStepLabel = 'الخطوة الحالية',
+    this.rejectedLabel = 'مرفوضة',
+    this.skippedLabel = 'متخطّاة',
     this.requiredLabel = 'مطلوب',
     this.onlineLabel = 'متصل',
     this.busyLabel = 'مشغول',
@@ -154,6 +156,8 @@ class MeayarLocalizations {
   final String loadingLabel;
   final String completedLabel;
   final String currentStepLabel;
+  final String rejectedLabel;
+  final String skippedLabel;
   final String requiredLabel;
   final String onlineLabel;
   final String busyLabel;
@@ -254,6 +258,8 @@ class MeayarLocalizations {
     loadingLabel: 'Loading',
     completedLabel: 'Completed',
     currentStepLabel: 'Current step',
+    rejectedLabel: 'Rejected',
+    skippedLabel: 'Skipped',
     requiredLabel: 'required',
     onlineLabel: 'Online',
     busyLabel: 'Busy',
@@ -318,6 +324,8 @@ class MeayarLocalizations {
     String? loadingLabel,
     String? completedLabel,
     String? currentStepLabel,
+    String? rejectedLabel,
+    String? skippedLabel,
     String? requiredLabel,
     String? onlineLabel,
     String? busyLabel,
@@ -380,6 +388,8 @@ class MeayarLocalizations {
       loadingLabel: loadingLabel ?? this.loadingLabel,
       completedLabel: completedLabel ?? this.completedLabel,
       currentStepLabel: currentStepLabel ?? this.currentStepLabel,
+      rejectedLabel: rejectedLabel ?? this.rejectedLabel,
+      skippedLabel: skippedLabel ?? this.skippedLabel,
       requiredLabel: requiredLabel ?? this.requiredLabel,
       onlineLabel: onlineLabel ?? this.onlineLabel,
       busyLabel: busyLabel ?? this.busyLabel,
