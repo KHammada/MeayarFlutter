@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/localization/meayar_localizations.dart';
 import '../../core/theme/meayar_theme.dart';
+import '../../core/utils/form_field_sync.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import '../../core/widgets/meayar_tap_target.dart';
 import '../buttons/meayar_button.dart';
@@ -292,13 +293,7 @@ class _MeayarSearchSelectState<T> extends State<MeayarSearchSelect<T>> {
     } else {
       widget.onSelected!(items.single);
     }
-    // Tell the form only after the caller has rebuilt: a Form that autovalidates
-    // runs the validator at once, and it reads the selection from the widget.
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) {
-        if (field.mounted) field.didChange(items);
-      })
-      ..ensureVisualUpdate();
+    didChangeNextFrame(field, items);
   }
 
   void _remove(FormFieldState<List<T>> field, T item) {

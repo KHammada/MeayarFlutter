@@ -30,6 +30,30 @@ void main() {
     expect(find.text('required'), findsNothing);
   });
 
+  testWidgets('a required date loses its error as soon as it is cleared or set', (tester) async {
+    DateTime? date = DateTime(2026, 12, 5);
+    await tester.pumpWidget(MaterialApp(
+      theme: MeayarTheme.createThemeData(),
+      home: Scaffold(
+        body: Form(
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: StatefulBuilder(
+            builder: (context, setState) => MeayarDatePicker(
+              selectedDate: date,
+              onDateSelected: (value) => setState(() => date = value),
+              onCleared: () => setState(() => date = null),
+              validator: (value) => value == null ? 'required' : null,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.byIcon(MeayarIcons.close));
+    await tester.pumpAndSettle();
+    expect(date, isNull);
+    expect(find.text('required'), findsOneWidget);
+  });
+
   test('brand toast and focus ring keep the decided green until the brand is replaced', () {
     expect(MeayarColors.dark.backgroundBrandSolid, const Color(0xFF094239));
     expect(MeayarColors.dark.focusRing, const Color(0xFF094239));

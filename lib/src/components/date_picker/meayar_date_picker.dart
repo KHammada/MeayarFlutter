@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/localization/meayar_localizations.dart';
 import '../../core/theme/meayar_theme.dart';
+import '../../core/utils/form_field_sync.dart';
 import '../../core/widgets/meayar_tap_target.dart';
 import '../../core/utils/hijri_date.dart';
 import '../../core/utils/meayar_numbering.dart';
@@ -310,7 +311,7 @@ class MeayarDatePicker extends StatelessWidget {
         onTap: enabled
             ? () => _showCalendarDialog(context, effectiveLocale, (date) {
                   onDateSelected(date);
-                  if (field.mounted) field.didChange(date);
+                  didChangeNextFrame(field, date);
                 })
             : null,
         borderRadius: meayar.shapes.small,
@@ -362,7 +363,7 @@ class MeayarDatePicker extends StatelessWidget {
               tooltip: loc.clearFieldLabel,
               onPressed: () {
                 onCleared!();
-                field.didChange(null);
+                didChangeNextFrame(field, null);
               },
             ),
           ),
