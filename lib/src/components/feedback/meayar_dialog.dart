@@ -18,6 +18,7 @@ class MeayarDialog extends StatelessWidget {
     this.icon,
     this.isDestructive = false,
     this.pinActions = false,
+    this.confirmLoading = false,
   });
 
   final String title;
@@ -38,6 +39,15 @@ class MeayarDialog extends StatelessWidget {
   /// Keeps the action buttons visible while the rest of the dialog scrolls.
   /// By default the whole dialog scrolls, actions included.
   final bool pinActions;
+
+  /// Shows a spinner on the confirm button while the app is saving. Confirm and
+  /// cancel are disabled, and the barrier, Escape and the back button no longer
+  /// close the dialog. The app can still close it with [Navigator.pop].
+  ///
+  /// [show] closes the dialog as soon as confirm is pressed, so to keep it open
+  /// until the server answers, build this widget inside [showDialog] with a
+  /// [StatefulBuilder].
+  final bool confirmLoading;
 
   /// Convenience static method to show a MEAYAR modal dialog.
   static Future<T?> show<T>({
@@ -87,7 +97,17 @@ class MeayarDialog extends StatelessWidget {
     final effectiveConfirmText = confirmText ?? loc.dialogConfirm;
     final effectiveCancelText = showCancel ? (cancelText ?? loc.dialogCancel) : null;
 
-    return Dialog(
+    MeayarButton confirmButton({bool loading = false}) => MeayarButton(
+          text: effectiveConfirmText,
+          onPressed: onConfirm,
+          loading: loading,
+          variant: isDestructive
+              ? MeayarButtonVariant.destructive
+              : MeayarButtonVariant.primary,
+          size: MeayarButtonSize.sm,
+        );
+
+    final dialog = Dialog(
       backgroundColor: colors.backgroundSurface,
       shape: RoundedRectangleBorder(borderRadius: meayar.shapes.extraLarge),
       elevation: 4.0,
@@ -140,22 +160,34 @@ class MeayarDialog extends StatelessWidget {
                 MeayarButton(
                   text: effectiveCancelText,
                   onPressed: onCancel ?? () => Navigator.pop(context),
+                  enabled: !confirmLoading,
                   variant: MeayarButtonVariant.outlined,
                   size: MeayarButtonSize.sm,
                 ),
-              MeayarButton(
-                text: effectiveConfirmText,
-                onPressed: onConfirm,
-                variant: isDestructive
-                    ? MeayarButtonVariant.destructive
-                    : MeayarButtonVariant.primary,
-                size: MeayarButtonSize.sm,
-              ),
+              if (confirmLoading)
+                // The hidden label keeps the width, so the row does not jump.
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Visibility(
+                      visible: false,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: confirmButton(),
+                    ),
+                    Positioned(left: 0.0, right: 0.0, child: confirmButton(loading: true)),
+                  ],
+                )
+              else
+                confirmButton(),
             ],
           ),
         ),
       ),
     );
+    // Always present, so toggling the loading state keeps the state of [content].
+    return PopScope(canPop: !confirmLoading, child: dialog);
   }
 
   /// The whole dialog scrolls when the screen is short, like the web Modal.
