@@ -144,13 +144,81 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a lazy table keeps cells labelled and passes the role checks', (tester) async {
+  testWidgets('a lazy table has table, row and cell roles, also after scrolling', (tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(app(MeayarTable<String>(columns: [name], items: rows(30), maxHeight: 200, onRowTap: (_) {})));
+    await tester.pumpWidget(app(MeayarTable<String>(
+      columns: [MeayarColumn(title: 'الاسم', cellBuilder: Text.new, total: const Text('30'))],
+      items: rows(30),
+      maxHeight: 200,
+      onRowTap: (_) {},
+      footer: const Text('تحميل المزيد'),
+    )));
+    await tester.pumpAndSettle();
+
+    /// Cell labels per row, for each table.
+    List<List<List<String>>> tables() => [
+          for (final table
+              in nodes(tester.getSemantics(find.byType(Scaffold))).where((n) => n.role == SemanticsRole.table))
+            [
+              for (final row in nodes(table).where((n) => n.role == SemanticsRole.row))
+                [
+                  for (final n in nodes(row))
+                    if (n.role == SemanticsRole.cell || n.role == SemanticsRole.columnHeader) n.label,
+                ],
+            ],
+        ];
+
+    expect(tester.takeException(), isNull);
+    var found = tables();
+    expect(found, hasLength(2));
+    expect(found[0].take(3), [
+      ['الاسم'],
+      ['الاسم\nصف 0'],
+      ['الاسم\nصف 1'],
+    ]);
+    expect(found[1], [
+      ['الاسم\n30'],
+    ]);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.bySemanticsLabel('الاسم\nصف 0'), findsOneWidget);
+    found = tables();
+    expect(found[0].first, ['الاسم']);
+    expect(found[0].last, ['الاسم\nصف 29']);
+    final headerNode = nodes(tester.getSemantics(find.byType(Scaffold)))
+        .singleWhere((n) => n.role == SemanticsRole.columnHeader);
+    expect(headerNode.flagsCollection.isHidden, isFalse);
     semantics.dispose();
+  });
+
+  testWidgets('under the sticky header, focus stays visible and the header stays pressable', (tester) async {
+    final opened = <String>[];
+    var sorts = 0;
+    await tester.pumpWidget(app(MeayarTable<String>(
+      columns: [MeayarColumn(title: 'الاسم', sortable: true, cellBuilder: Text.new)],
+      items: rows(100),
+      maxHeight: 240,
+      onRowTap: opened.add,
+      onSort: (_, _) => sorts++,
+    )));
+    for (var i = 0; i < 21; i++) {
+      await tab(tester);
+    }
+    for (var i = 0; i < 8; i++) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tab(tester);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(opened, ['صف 11']);
+    final headerBottom = tester.getBottomLeft(find.text('الاسم')).dy;
+    expect(tester.getTopLeft(find.text('صف 11')).dy, greaterThan(headerBottom));
+
+    await tester.tap(find.text('الاسم'));
+    expect(sorts, 1);
+    expect(opened, ['صف 11']);
   });
 
   testWidgets('onEndReached fires once per item count while scrolling near the end', (tester) async {
@@ -165,7 +233,7 @@ void main() {
     expect(calls, 0);
 
     Future<void> drag(double dy) async {
-      await tester.drag(find.byType(ListView), Offset(0, dy));
+      await tester.drag(find.byType(CustomScrollView), Offset(0, dy));
       await tester.pumpAndSettle();
     }
 
@@ -225,7 +293,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final header = tester.getTopLeft(find.text('الاسم'));
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('الاسم')), header);
     expect(tester.getBottomLeft(find.text('المجموع')).dy, lessThan(320));
