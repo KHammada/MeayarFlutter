@@ -206,7 +206,12 @@ class MeayarSelect<T> extends StatelessWidget {
 
     if (selected != null) {
       onItemSelected(selected);
-      if (field.mounted) field.didChange(selected);
+      // The validator reads selectedItem, which the caller updates on the next frame.
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (field.mounted) field.didChange(selected);
+        })
+        ..ensureVisualUpdate();
     }
   }
 }

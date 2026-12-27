@@ -57,8 +57,8 @@ void main() {
       expect(
         find.ancestor(of: find.text('go'), matching: find.byType(MeayarFocusRing)),
         paints
-          ..rrect(color: data.colors.backgroundSurface)
-          ..rrect(color: foreground),
+          ..rrect(color: const Color(0xFFFFFFFF))
+          ..rrect(color: data.colors.focusRing),
       );
       for (final green in builtInGreens) {
         expect(find.byType(Scaffold), isNot(paints..rrect(color: green)));

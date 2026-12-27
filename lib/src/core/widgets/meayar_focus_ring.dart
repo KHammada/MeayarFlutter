@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/meayar_theme.dart';
 
-/// The official focus ring (2px of the surface colour, then 2px of
-/// `borderFocus`), drawn around [child] while it or a descendant has keyboard
-/// focus.
+/// The official focus ring (2px white, then 2px of `focusRing`), drawn around
+/// [child] while it or a descendant has keyboard focus.
 class MeayarFocusRing extends StatefulWidget {
   const MeayarFocusRing({
     super.key,
@@ -57,7 +56,7 @@ class _MeayarFocusRingState extends State<MeayarFocusRing> {
       includeSemantics: false,
       onFocusChange: (focused) => setState(() => _focused = focused),
       child: CustomPaint(
-        foregroundPainter: visible ? _RingPainter(widget.borderRadius, widget.inset, colors.backgroundSurface, colors.borderFocus) : null,
+        foregroundPainter: visible ? _RingPainter(widget.borderRadius, widget.inset, colors.focusRing) : null,
         child: widget.child,
       ),
     );
@@ -65,11 +64,10 @@ class _MeayarFocusRingState extends State<MeayarFocusRing> {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.borderRadius, this.inset, this.gap, this.ring);
+  const _RingPainter(this.borderRadius, this.inset, this.ring);
 
   final BorderRadius borderRadius;
   final bool inset;
-  final Color gap;
   final Color ring;
 
   @override
@@ -78,11 +76,11 @@ class _RingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawRRect(box.inflate(inset ? -3.0 : 1.0), paint..color = gap);
+    canvas.drawRRect(box.inflate(inset ? -3.0 : 1.0), paint..color = const Color(0xFFFFFFFF));
     canvas.drawRRect(box.inflate(inset ? -1.0 : 3.0), paint..color = ring);
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      borderRadius != old.borderRadius || inset != old.inset || gap != old.gap || ring != old.ring;
+      borderRadius != old.borderRadius || inset != old.inset || ring != old.ring;
 }

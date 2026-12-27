@@ -66,7 +66,7 @@ class MeayarLanguageSwitcher extends StatelessWidget {
     final colors = meayar.colors;
     final brand = variant == MeayarLanguageSwitcherVariant.brand;
     final outline = variant == MeayarLanguageSwitcherVariant.outline;
-    final foreground = brand ? colors.textInverse : colors.textPrimary;
+    final foreground = brand ? colors.onBrandSolid : colors.textPrimary;
     const radius = BorderRadius.all(Radius.circular(4.0));
     final current = _current;
 
@@ -82,7 +82,7 @@ class MeayarLanguageSwitcher extends StatelessWidget {
               borderRadius: radius,
               child: Material(
                 color: brand
-                    ? colors.backgroundBrand
+                    ? colors.backgroundBrandSolid
                     : outline
                         ? colors.backgroundSurface
                         : Colors.transparent,
@@ -93,7 +93,12 @@ class MeayarLanguageSwitcher extends StatelessWidget {
                 child: InkWell(
                   onTap: () => _showLanguages(context),
                   borderRadius: radius,
-                  hoverColor: brand ? colors.backgroundBrandHover : colors.backgroundMuted,
+                  // The dark hover token is too light for the white label.
+                  hoverColor: !brand
+                      ? colors.backgroundMuted
+                      : colors.isDark
+                          ? foreground.withValues(alpha: 0.12)
+                          : colors.backgroundBrandHover,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: 40.0, minWidth: iconOnly ? 40.0 : 0.0),
                     child: Padding(

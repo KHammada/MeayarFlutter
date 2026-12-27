@@ -113,6 +113,8 @@ class MeayarColors {
     required this.tagGrayBackground,
     required this.tagGrayText,
 
+    this.backgroundBrandSolid = const Color(0xFF094239),
+    this.focusRing = const Color(0xFF094239),
     required this.isDark,
   });
 
@@ -176,6 +178,19 @@ class MeayarColors {
   final Color tagGrayText;
 
   final bool isDark;
+
+  /// Brand fill of surfaces that carry their own text, such as the brand toast.
+  /// The same green in both themes; [copyWith] of [backgroundBrand] moves it too.
+  final Color backgroundBrandSolid;
+
+  /// Outer colour of the keyboard focus ring, inside which is white. The same
+  /// green in both themes; [copyWith] of [borderFocus] moves it too.
+  final Color focusRing;
+
+  /// Text and icon colour that reads on [backgroundBrandSolid].
+  Color get onBrandSolid => ThemeData.estimateBrightnessForColor(backgroundBrandSolid) == Brightness.dark
+      ? MeayarPrimitives.white
+      : MeayarPrimitives.neutral900;
 
   static const MeayarColors light = MeayarColors(
     textPrimary: Color(0xFF0D0D12),
@@ -344,6 +359,8 @@ class MeayarColors {
     Color? tagBlueText,
     Color? tagGrayBackground,
     Color? tagGrayText,
+    Color? backgroundBrandSolid,
+    Color? focusRing,
     bool? isDark,
   }) {
     return MeayarColors(
@@ -396,6 +413,8 @@ class MeayarColors {
       tagBlueText: tagBlueText ?? this.tagBlueText,
       tagGrayBackground: tagGrayBackground ?? this.tagGrayBackground,
       tagGrayText: tagGrayText ?? this.tagGrayText,
+      backgroundBrandSolid: backgroundBrandSolid ?? backgroundBrand ?? this.backgroundBrandSolid,
+      focusRing: focusRing ?? borderFocus ?? this.focusRing,
       isDark: isDark ?? this.isDark,
     );
   }
@@ -483,6 +502,8 @@ class MeayarColors {
       tagGrayBackground: Color.lerp(tagGrayBackground, other.tagGrayBackground, t)!,
       tagGrayText: Color.lerp(tagGrayText, other.tagGrayText, t)!,
 
+      backgroundBrandSolid: Color.lerp(backgroundBrandSolid, other.backgroundBrandSolid, t)!,
+      focusRing: Color.lerp(focusRing, other.focusRing, t)!,
       isDark: t < 0.5 ? isDark : other.isDark,
     );
   }

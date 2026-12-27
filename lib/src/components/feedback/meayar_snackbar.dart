@@ -235,18 +235,18 @@ class _MeayarSnackbarResolvedStyle {
     switch (style) {
       case MeayarSnackbarStyle.inverse:
         return _MeayarSnackbarResolvedStyle(
-          bg: colors.backgroundInverse,
-          fg: colors.textInverse,
-          // The dark theme's inverse surface is light, so its gold is darker.
-          actionColor: colors.isDark ? MeayarPrimitives.syrianGold700 : MeayarPrimitives.syrianGold400,
+          // Dark keeps the dark toast of the light theme.
+          bg: colors.isDark ? colors.backgroundPage : colors.backgroundInverse,
+          fg: colors.isDark ? MeayarPrimitives.white : colors.textInverse,
+          actionColor: MeayarPrimitives.syrianGold400,
           side: outline,
         );
       case MeayarSnackbarStyle.brand:
         return _MeayarSnackbarResolvedStyle(
-          bg: colors.backgroundBrand,
-          fg: colors.textInverse,
-          // Gold does not read on the lighter dark-theme brand fill.
-          actionColor: colors.isDark ? colors.textInverse : MeayarPrimitives.syrianGold400,
+          bg: colors.backgroundBrandSolid,
+          fg: colors.onBrandSolid,
+          // Gold does not read on a light brand fill.
+          actionColor: colors.onBrandSolid == MeayarPrimitives.white ? MeayarPrimitives.syrianGold400 : colors.onBrandSolid,
           side: outline,
         );
       case MeayarSnackbarStyle.success:
