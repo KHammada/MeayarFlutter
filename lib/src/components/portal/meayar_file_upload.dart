@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/localization/meayar_localizations.dart';
@@ -16,6 +18,7 @@ class MeayarFileItem {
     this.progress = 1.0,
     this.isError = false,
     this.errorMessage,
+    this.thumbnail,
   });
 
   final String id;
@@ -24,6 +27,9 @@ class MeayarFileItem {
   final double progress;
   final bool isError;
   final String? errorMessage;
+
+  /// Preview shown instead of the document icon, for image files.
+  final ImageProvider? thumbnail;
 }
 
 /// Official MEAYAR Attached File Row showing success, in-progress, or error states.
@@ -33,6 +39,7 @@ class MeayarAttachedFileRow extends StatelessWidget {
     required this.file,
     required this.onRemove,
     this.fallbackErrorMessage,
+    this.enabled = true,
   });
 
   final MeayarFileItem file;
@@ -41,6 +48,9 @@ class MeayarAttachedFileRow extends StatelessWidget {
   /// Defaults to [MeayarLocalizations.fileUploadFailed].
   final String? fallbackErrorMessage;
 
+  /// When false the remove button is disabled.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final meayar = context.meayar;
@@ -48,6 +58,14 @@ class MeayarAttachedFileRow extends StatelessWidget {
     final typography = meayar.typography;
     final effectiveFailedText =
         fallbackErrorMessage ?? MeayarLocalizations.of(context).fileUploadFailed;
+
+    final icon = Icon(
+      MeayarIcons.document,
+      color: file.isError ? colors.textError : colors.iconBrand,
+      size: 20.0,
+    );
+    // Decode near the drawn size: camera photos are far larger than the box.
+    final decodeSize = (72.0 * MediaQuery.devicePixelRatioOf(context)).round();
 
     return MeayarHitHost(child: Container(
       padding: const EdgeInsets.all(12.0),
@@ -71,19 +89,36 @@ class MeayarAttachedFileRow extends StatelessWidget {
                   borderRadius: const BorderRadius.all(Radius.circular(6.0)),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  MeayarIcons.document,
-                  color: file.isError ? colors.textError : colors.iconBrand,
-                  size: 20.0,
-                ),
+                clipBehavior: file.thumbnail == null ? Clip.none : Clip.antiAlias,
+                child: file.thumbnail == null
+                    ? icon
+                    : Image(
+                        image: ResizeImage(
+                          file.thumbnail!,
+                          width: decodeSize,
+                          height: decodeSize,
+                          policy: ResizeImagePolicy.fit,
+                        ),
+                        width: 36.0,
+                        height: 36.0,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => icon,
+                      ),
               ),
               const SizedBox(width: 12.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // An Arabic name reads right to left; any other keeps its
+                    // own order, or `2024.pdf` turns into `pdf.2024` in RTL.
                     Text(
                       file.name,
+                      textDirection: Bidi.hasAnyRtl(file.name) ? TextDirection.rtl : TextDirection.ltr,
+                      textAlign: Directionality.of(context) == TextDirection.rtl
+                          ? TextAlign.right
+                          : TextAlign.left,
                       style: typography.textSmMedium.copyWith(color: colors.textPrimary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -100,9 +135,9 @@ class MeayarAttachedFileRow extends StatelessWidget {
                   ],
                 ),
               ),
-              MeayarHitSlop(maxStart: 48.0, maxEnd: 48.0, child: MeayarTapTarget(child: Semantics(button: true, label: MeayarLocalizations.of(context).removeFileLabel, child: MeayarFocusRing(child: IconButton(
-                icon: Icon(MeayarIcons.close, size: 16.0, color: colors.iconSecondary),
-                onPressed: onRemove,
+              MeayarHitSlop(maxStart: 48.0, maxEnd: 48.0, child: MeayarTapTarget(child: Semantics(button: true, enabled: enabled, label: MeayarLocalizations.of(context).removeFileLabel, child: MeayarFocusRing(child: IconButton(
+                icon: Icon(MeayarIcons.close, size: 16.0, color: enabled ? colors.iconSecondary : colors.iconDisabled),
+                onPressed: enabled ? onRemove : null,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28.0, minHeight: 28.0),
               ))))),
@@ -119,7 +154,7 @@ class MeayarAttachedFileRow extends StatelessWidget {
 }
 
 /// Official MEAYAR File Upload & Attachment Dropzone widget.
-class MeayarFileUpload extends StatelessWidget {
+class MeayarFileUpload extends StatefulWidget {
   const MeayarFileUpload({
     super.key,
     required this.onSelectFiles,
@@ -130,6 +165,10 @@ class MeayarFileUpload extends StatelessWidget {
     this.fallbackErrorMessage,
     this.files = const [],
     this.onRemoveFile,
+    this.enabled = true,
+    this.actions = const [],
+    this.validator,
+    this.onSaved,
   });
 
   final VoidCallback onSelectFiles;
@@ -143,21 +182,77 @@ class MeayarFileUpload extends StatelessWidget {
   final List<MeayarFileItem> files;
   final ValueChanged<MeayarFileItem>? onRemoveFile;
 
+  /// When false, picking, removing and [actions] ignore taps and the keyboard,
+  /// and a surrounding [Form] does not validate the field.
+  final bool enabled;
+
+  /// Extra controls under the dropzone, such as a camera button.
+  final List<Widget> actions;
+
+  /// Validates [files] as part of a surrounding [Form]; the returned message is
+  /// shown under the field.
+  final FormFieldValidator<List<MeayarFileItem>>? validator;
+
+  /// Receives [files] when the surrounding [Form] is saved.
+  final FormFieldSetter<List<MeayarFileItem>>? onSaved;
+
+  @override
+  State<MeayarFileUpload> createState() => _MeayarFileUploadState();
+}
+
+class _MeayarFileUploadState extends State<MeayarFileUpload> {
+  final _field = GlobalKey<FormFieldState<List<MeayarFileItem>>>();
+  late List<Object> _snapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshot = _take();
+  }
+
+  // A copy, because callers may mutate the same list in place.
+  List<Object> _take() => [
+        for (final file in widget.files) (file.id, file.isError, file.progress >= 1.0),
+      ];
+
+  @override
+  void didUpdateWidget(MeayarFileUpload oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _take();
+    if (listEquals(next, _snapshot)) return;
+    _snapshot = next;
+    // Deferred: didChange rebuilds the surrounding Form, which is illegal now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _field.currentState?.didChange(widget.files));
+  }
+
   @override
   Widget build(BuildContext context) {
+    return FormField<List<MeayarFileItem>>(
+      key: _field,
+      enabled: widget.enabled,
+      initialValue: widget.files,
+      validator: widget.validator == null ? null : (_) => widget.validator!(widget.files),
+      onSaved: widget.onSaved == null ? null : (_) => widget.onSaved!(widget.files),
+      builder: _buildField,
+    );
+  }
+
+  Widget _buildField(FormFieldState<List<MeayarFileItem>> field) {
+    final context = field.context;
+    final enabled = widget.enabled;
     final meayar = context.meayar;
     final colors = meayar.colors;
     final typography = meayar.typography;
     final loc = MeayarLocalizations.of(context);
-    final effectiveTitle = dropzoneTitle ?? loc.fileUploadDropzoneTitle;
-    final effectiveHint = hintText ?? loc.fileUploadDefaultHint;
+    final effectiveTitle = widget.dropzoneTitle ?? loc.fileUploadDropzoneTitle;
+    final effectiveHint = widget.hintText ?? loc.fileUploadDefaultHint;
 
     final uploadContent = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Dropzone / Select Trigger
-        Semantics(button: true, child: MeayarFocusRing(borderRadius: meayar.shapes.medium, child: InkWell(
-          onTap: onSelectFiles,
+        Semantics(button: true, enabled: enabled, child: MeayarFocusRing(borderRadius: meayar.shapes.medium, child: InkWell(
+          onTap: enabled ? widget.onSelectFiles : null,
           borderRadius: meayar.shapes.medium,
           child: Container(
             width: double.infinity,
@@ -166,7 +261,11 @@ class MeayarFileUpload extends StatelessWidget {
               color: colors.backgroundSubtle,
               borderRadius: meayar.shapes.medium,
               border: Border.all(
-                color: colors.borderDefault,
+                color: !enabled
+                    ? colors.borderSubtle
+                    : field.hasError
+                        ? colors.borderError
+                        : colors.borderDefault,
                 width: 1.5,
               ),
             ),
@@ -179,34 +278,49 @@ class MeayarFileUpload extends StatelessWidget {
                     color: colors.backgroundBrandSubtle,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(MeayarIcons.upload, color: colors.iconBrand, size: 24.0),
+                  child: Icon(MeayarIcons.upload, color: enabled ? colors.iconBrand : colors.iconDisabled, size: 24.0),
                 ),
                 const SizedBox(height: 12.0),
                 Text(
                   isolateLtr(effectiveTitle),
-                  style: typography.textSmMedium.copyWith(color: colors.textPrimary),
+                  style: typography.textSmMedium.copyWith(color: enabled ? colors.textPrimary : colors.textDisabled),
                 ),
                 const SizedBox(height: 4.0),
                 Text(
                   isolateLtr(effectiveHint),
-                  style: typography.textXs.copyWith(color: colors.textTertiary),
+                  style: typography.textXs.copyWith(color: enabled ? colors.textTertiary : colors.textDisabled),
                 ),
               ],
             ),
           ),
         ))),
 
+        if (widget.actions.isNotEmpty) ...[
+          const SizedBox(height: 8.0),
+          IgnorePointer(
+            ignoring: !enabled,
+            child: ExcludeFocus(
+              excluding: !enabled,
+              child: Opacity(
+                opacity: enabled ? 1.0 : 0.5,
+                child: Wrap(spacing: 8.0, runSpacing: 8.0, children: widget.actions),
+              ),
+            ),
+          ),
+        ],
+
         // Attached Files List
-        if (files.isNotEmpty) ...[
+        if (widget.files.isNotEmpty) ...[
           const SizedBox(height: 12.0),
           Column(
-            children: files.map((file) {
+            children: widget.files.map((file) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8.0),
                 child: MeayarAttachedFileRow(
                   file: file,
-                  fallbackErrorMessage: fallbackErrorMessage,
-                  onRemove: () => onRemoveFile?.call(file),
+                  fallbackErrorMessage: widget.fallbackErrorMessage,
+                  enabled: enabled,
+                  onRemove: () => widget.onRemoveFile?.call(file),
                 ),
               );
             }).toList(),
@@ -216,8 +330,10 @@ class MeayarFileUpload extends StatelessWidget {
     );
 
     return MeayarFormFieldWrapper(
-      label: label,
-      isMandatory: isMandatory,
+      label: widget.label,
+      isMandatory: widget.isMandatory,
+      enabled: enabled,
+      errorMessage: field.errorText,
       child: uploadContent,
     );
   }

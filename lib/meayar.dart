@@ -38,6 +38,7 @@ export 'src/components/display/meayar_divider.dart';
 export 'src/components/display/meayar_stat.dart';
 export 'src/components/display/meayar_accordion.dart';
 export 'src/components/display/meayar_table.dart';
+export 'src/components/display/meayar_tree.dart';
 
 // Feedback
 export 'src/components/feedback/meayar_alert.dart';
