@@ -29,6 +29,7 @@ export 'src/components/controls/meayar_controls.dart';
 export 'src/components/controls/meayar_control_groups.dart';
 export 'src/components/controls/meayar_slider.dart';
 export 'src/components/controls/meayar_rating.dart';
+export 'src/components/controls/meayar_filter_chip.dart';
 
 // Display
 export 'src/components/display/meayar_card.dart';
@@ -38,6 +39,10 @@ export 'src/components/display/meayar_divider.dart';
 export 'src/components/display/meayar_stat.dart';
 export 'src/components/display/meayar_accordion.dart';
 export 'src/components/display/meayar_table.dart';
+export 'src/components/display/meayar_list_row.dart';
+export 'src/components/display/meayar_section_header.dart';
+export 'src/components/display/meayar_description_list.dart';
+export 'src/components/display/meayar_comment.dart';
 
 // Feedback
 export 'src/components/feedback/meayar_alert.dart';

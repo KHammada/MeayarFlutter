@@ -36,6 +36,7 @@ class MeayarTag extends StatelessWidget {
     this.leading,
     this.trailing,
     this.onTap,
+    this.textStyle,
   });
 
   final String text;
@@ -45,6 +46,10 @@ class MeayarTag extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Merged over the text style of [size], e.g. 14px in lists and tables. The
+  /// text colour still follows [color] and [hierarchy] unless set here.
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -113,26 +118,26 @@ class MeayarTag extends StatelessWidget {
     // Resolve size
     double height;
     EdgeInsetsGeometry padding;
-    TextStyle textStyle;
+    TextStyle sizeStyle;
     double iconSize;
 
     switch (size) {
       case MeayarTagSize.large:
         height = 32.0;
         padding = const EdgeInsets.symmetric(horizontal: 10.0);
-        textStyle = typography.textSmMedium;
+        sizeStyle = typography.textSmMedium;
         iconSize = 16.0;
         break;
       case MeayarTagSize.medium:
         height = 26.0;
         padding = const EdgeInsets.symmetric(horizontal: 8.0);
-        textStyle = typography.textXsMedium;
+        sizeStyle = typography.textXsMedium;
         iconSize = 14.0;
         break;
       case MeayarTagSize.small:
         height = 22.0;
         padding = const EdgeInsets.symmetric(horizontal: 6.0);
-        textStyle = typography.text2xsMedium;
+        sizeStyle = typography.text2xsMedium;
         iconSize = 12.0;
         break;
     }
@@ -159,7 +164,7 @@ class MeayarTag extends StatelessWidget {
           Flexible(
             child: Text(
               text,
-              style: textStyle.copyWith(color: finalFg),
+              style: sizeStyle.copyWith(color: finalFg).merge(textStyle),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
