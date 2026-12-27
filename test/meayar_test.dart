@@ -704,12 +704,18 @@ void main() {
 
       // Header is visible
       expect(find.text('Header Column'), findsOneWidget);
-      // ListView builder is used
-      expect(find.byType(ListView), findsOneWidget);
+      final header = tester.getTopLeft(find.text('Header Column'));
       // First items are built
       expect(find.text('Row 0'), findsOneWidget);
       // Items far down the list are not instantiated yet (virtualized)
       expect(find.text('Row 49'), findsNothing);
+
+      // The header stays while the rows scroll under it.
+      await tester.drag(find.text('Row 2'), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      expect(find.text('Row 49'), findsOneWidget);
+      expect(find.text('Row 0'), findsNothing);
+      expect(tester.getTopLeft(find.text('Header Column')), header);
     });
 
     testWidgets('MeayarTable empty message adapts to ambient locale', (tester) async {

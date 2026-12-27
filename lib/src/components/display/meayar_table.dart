@@ -1,6 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui' show SemanticsRole;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/localization/meayar_localizations.dart';
 import '../../core/theme/meayar_theme.dart';
@@ -55,9 +55,9 @@ class MeayarColumn<T> {
 /// [onEndReached] is set. The table then needs a height: [maxHeight], or the
 /// height its parent bounds it to (e.g. inside [Expanded]), else 400.
 ///
-/// Screen readers get table, row and cell roles; lazy tables get none, since
-/// the scrolling list cannot sit between a table and its rows. Cells are
-/// labelled with their column title in both cases.
+/// Screen readers get table, row and cell roles, and cells are also labelled
+/// with their column title off the web. In a lazy table the totals, pinned
+/// below the scrolling rows, are a one-row table of their own.
 class MeayarTable<T> extends StatefulWidget {
   const MeayarTable({
     super.key,
@@ -88,11 +88,10 @@ class MeayarTable<T> extends StatefulWidget {
   final BorderRadius? borderRadius;
 
   /// Optional maximum height for the header, rows and totals. When provided,
-  /// rows scroll lazily via [ListView.builder] beneath a sticky header. The
-  /// [footer] sits below it.
+  /// rows scroll lazily beneath a sticky header. The [footer] sits below it.
   final double? maxHeight;
 
-  /// Whether to render rows lazily using a virtualized [ListView.builder].
+  /// Whether to render rows lazily, building only those near the viewport.
   final bool isLazy;
 
   /// Optional minimum width for the table. If null, automatically calculated
@@ -235,7 +234,6 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
     }
 
     final lazy = widget.isLazy || widget.maxHeight != null || widget.onEndReached != null;
-    final roles = !lazy;
     final hasTotals = columns.any((c) => c.total != null);
     final headerStyle = typography.textXsMedium.copyWith(color: colors.textSecondary).merge(widget.headerStyle);
     final ambientStyle = DefaultTextStyle.of(context).style;
@@ -279,7 +277,8 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
           );
         }
 
-        Widget dataCell(MeayarColumn<T> column, Widget? child) {
+        // [underHeader]: in the same table as the column headers.
+        Widget dataCell(MeayarColumn<T> column, Widget? child, {bool underHeader = true}) {
           if (child != null && column.numeric) {
             child = DefaultTextStyle.merge(
               style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
@@ -288,15 +287,15 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
           }
           return Semantics(
             container: true,
-            role: roles ? SemanticsRole.cell : null,
+            role: SemanticsRole.cell,
             // On the web the column header is linked through the table roles.
-            label: child == null || (roles && kIsWeb) ? null : column.title,
+            label: child == null || (underHeader && kIsWeb) ? null : column.title,
             // An empty cell keeps a height, or it drops out of the semantics row.
             child: Align(alignment: column.alignment, child: child ?? const SizedBox(height: 1.0)),
           );
         }
 
-        Widget buildRow(int index) {
+        Widget buildRow(int index, {bool indexed = false}) {
           final item = items[index];
           final isZebra = widget.zebraStriping && index.isOdd;
           final color = isZebra ? colors.backgroundSubtle : colors.backgroundSurface;
@@ -309,13 +308,14 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
               child: line((i) => dataCell(columns[i], columns[i].cellBuilder(item))),
             ),
           );
+          final Widget body = onRowTap == null
+              ? ColoredBox(color: color, child: content)
+              : pressable(color: color, onTap: () => onRowTap(item), child: content);
           return Semantics(
             container: true,
-            role: roles ? SemanticsRole.row : null,
+            role: SemanticsRole.row,
             button: onRowTap == null ? null : true,
-            child: onRowTap == null
-                ? ColoredBox(color: color, child: content)
-                : pressable(color: color, onTap: () => onRowTap(item), child: content),
+            child: indexed ? IndexedSemantics(index: index, child: body) : body,
           );
         }
 
@@ -351,7 +351,7 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
 
           return Semantics(
             container: true,
-            role: roles ? SemanticsRole.columnHeader : null,
+            role: SemanticsRole.columnHeader,
             button: sortable ? true : null,
             value: !sorted
                 ? null
@@ -370,7 +370,7 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
 
         final headerRow = Semantics(
           container: true,
-          role: roles ? SemanticsRole.row : null,
+          role: SemanticsRole.row,
           child: ColoredBox(
             color: colors.backgroundMuted,
             child: Padding(
@@ -384,7 +384,7 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
             ? null
             : Semantics(
                 container: true,
-                role: roles ? SemanticsRole.row : null,
+                role: SemanticsRole.row,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colors.backgroundMuted,
@@ -395,7 +395,7 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
                         .copyWith(color: colors.textPrimary, fontWeight: FontWeight.w700),
                     child: Padding(
                       padding: rowPadding,
-                      child: line((i) => dataCell(columns[i], columns[i].total)),
+                      child: line((i) => dataCell(columns[i], columns[i].total, underHeader: !lazy)),
                     ),
                   ),
                 ),
@@ -407,31 +407,59 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
           WidgetsBinding.instance.addPostFrameCallback((_) => _checkEnd());
         }
 
+        Widget table(Widget child) =>
+            Semantics(container: true, explicitChildNodes: true, role: SemanticsRole.table, child: child);
+
         final Widget tableBody;
         if (lazy) {
           tableBody = SizedBox(
             height: widget.maxHeight ?? (constraints.maxHeight.isFinite ? constraints.maxHeight : 400.0),
             child: Column(
               children: [
-                headerRow,
                 Expanded(
-                  child: ListView.builder(
-                    controller: widget.onEndReached == null ? null : _scroll,
-                    padding: EdgeInsets.zero,
-                    itemCount: items.length,
-                    itemBuilder: (context, index) => buildRow(index),
+                  // Header first, then rows by index: by position alone the
+                  // pinned header falls between rows scrolled past it.
+                  child: FocusTraversalGroup(
+                    policy: OrderedTraversalPolicy(),
+                    child: CustomScrollView(
+                      controller: widget.onEndReached == null ? null : _scroll,
+                      semanticChildCount: items.length,
+                      slivers: [
+                        // Inside the scroll view: its semantics node must not
+                        // come between the table and the rows.
+                        SliverSemantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          role: SemanticsRole.table,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [
+                              _PinnedRowSliver(
+                                child: FocusTraversalOrder(order: const NumericFocusOrder(0), child: headerRow),
+                              ),
+                              SliverList.builder(
+                                // Indexed inside the row, or the index gets a
+                                // node of its own between the table and the row.
+                                addSemanticIndexes: false,
+                                itemCount: items.length,
+                                itemBuilder: (context, index) => FocusTraversalOrder(
+                                  order: NumericFocusOrder(index + 1.0),
+                                  child: buildRow(index, indexed: true),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                ?totalsRow,
+                if (totalsRow != null) table(totalsRow),
               ],
             ),
           );
         } else {
-          tableBody = Semantics(
-            container: true,
-            explicitChildNodes: true,
-            role: SemanticsRole.table,
-            child: Column(
+          tableBody = table(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 headerRow,
@@ -461,6 +489,37 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
                 ),
         );
       },
+    );
+  }
+}
+
+/// [PinnedHeaderSliver] without the semantics node it wraps its child in, which
+/// would sit between a table and its header row.
+class _PinnedRowSliver extends SingleChildRenderObjectWidget {
+  const _PinnedRowSliver({super.child});
+
+  @override
+  RenderSliver createRenderObject(BuildContext context) => _RenderPinnedRowSliver();
+}
+
+class _RenderPinnedRowSliver extends RenderSliverSingleBoxAdapter {
+  @override
+  double childMainAxisPosition(RenderBox child) => 0.0;
+
+  @override
+  void performLayout() {
+    child!.layout(constraints.asBoxConstraints(), parentUsesSize: true);
+    final extent = child!.size.height;
+    final paintExtent = math.max(0.0, math.min(extent, constraints.remainingPaintExtent - constraints.overlap));
+    geometry = SliverGeometry(
+      scrollExtent: extent,
+      paintOrigin: constraints.overlap,
+      paintExtent: paintExtent,
+      layoutExtent: (extent - constraints.scrollOffset).clamp(0.0, paintExtent),
+      maxPaintExtent: extent,
+      maxScrollObstructionExtent: extent,
+      cacheExtent: calculateCacheOffset(constraints, from: 0.0, to: extent),
+      hasVisualOverflow: true,
     );
   }
 }
