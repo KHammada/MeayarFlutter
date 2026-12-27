@@ -65,6 +65,13 @@ class MeayarLocalizations {
     this.busyLabel = 'مشغول',
     this.offlineLabel = 'غير متصل',
     this.languageLabel = 'اللغة',
+    this.searchPlaceholder = 'ابحث...',
+    this.searchNoResults = 'لا نتائج لهذا البحث',
+    this.searchError = 'تعذّر تحميل النتائج',
+    this.retryLabel = 'أعد المحاولة',
+    this.loadMoreLabel = 'تحميل المزيد',
+    this.doneLabel = 'تم',
+    this.removeItemLabel = 'إزالة',
   });
 
   final Locale locale;
@@ -161,6 +168,17 @@ class MeayarLocalizations {
 
   /// Screen reader name of the language switcher and its menu.
   final String languageLabel;
+
+  // Search select
+  final String searchPlaceholder;
+  final String searchNoResults;
+  final String searchError;
+  final String retryLabel;
+  final String loadMoreLabel;
+  final String doneLabel;
+
+  /// Screen reader action of a selected item's chip.
+  final String removeItemLabel;
 
   String pageLabel(int page) => pageLabelTemplate.replaceFirst('{n}', '$page');
   String starsLabel(int count) => starsLabelTemplate.replaceFirst('{n}', '$count');
@@ -259,6 +277,13 @@ class MeayarLocalizations {
     busyLabel: 'Busy',
     offlineLabel: 'Offline',
     languageLabel: 'Language',
+    searchPlaceholder: 'Search...',
+    searchNoResults: 'No results for this search',
+    searchError: 'Could not load the results',
+    retryLabel: 'Try again',
+    loadMoreLabel: 'Load more',
+    doneLabel: 'Done',
+    removeItemLabel: 'Remove',
   );
 
   /// Returns a copy with the given strings replaced, e.g. in a custom delegate.
@@ -323,6 +348,13 @@ class MeayarLocalizations {
     String? busyLabel,
     String? offlineLabel,
     String? languageLabel,
+    String? searchPlaceholder,
+    String? searchNoResults,
+    String? searchError,
+    String? retryLabel,
+    String? loadMoreLabel,
+    String? doneLabel,
+    String? removeItemLabel,
   }) {
     return MeayarLocalizations(
       locale: locale ?? this.locale,
@@ -385,6 +417,13 @@ class MeayarLocalizations {
       busyLabel: busyLabel ?? this.busyLabel,
       offlineLabel: offlineLabel ?? this.offlineLabel,
       languageLabel: languageLabel ?? this.languageLabel,
+      searchPlaceholder: searchPlaceholder ?? this.searchPlaceholder,
+      searchNoResults: searchNoResults ?? this.searchNoResults,
+      searchError: searchError ?? this.searchError,
+      retryLabel: retryLabel ?? this.retryLabel,
+      loadMoreLabel: loadMoreLabel ?? this.loadMoreLabel,
+      doneLabel: doneLabel ?? this.doneLabel,
+      removeItemLabel: removeItemLabel ?? this.removeItemLabel,
     );
   }
 
