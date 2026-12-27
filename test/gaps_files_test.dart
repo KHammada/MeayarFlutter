@@ -154,5 +154,40 @@ void main() {
       await _key(tester, LogicalKeyboardKey.enter);
       expect(tapped, [499, 0]);
     });
+
+    testWidgets('arrow up keeps the focused row in view past the top', (tester) async {
+      final tapped = <int>[];
+      await tester.pumpWidget(_app(MeayarTree<int>(
+        roots: List.generate(500, (i) => i),
+        childrenOf: (_) => const [],
+        builder: (_, node) => Text('وحدة $node'),
+        onNodeTap: tapped.add,
+      )));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.end);
+      for (var i = 0; i < 30; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowUp);
+      }
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tapped, [469]);
+      expect(find.text('وحدة 469').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('back arrow reaches a parent far above', (tester) async {
+      final tapped = <int>[];
+      await tester.pumpWidget(_app(MeayarTree<int>(
+        roots: const [0, 1],
+        childrenOf: (node) => node == 1 ? List.generate(100, (i) => 100 + i) : const [],
+        initiallyExpanded: const {1},
+        builder: (_, node) => Text('وحدة $node'),
+        onNodeTap: tapped.add,
+      )));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.end);
+      await _key(tester, LogicalKeyboardKey.arrowRight); // RTL back
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tapped, [1]);
+      expect(find.text('وحدة 1').hitTestable(), findsOneWidget);
+    });
   });
 }

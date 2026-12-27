@@ -91,23 +91,32 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
     }
   }
 
+  bool _isBuilt(_Row<T> row) =>
+      // The context outlives a row that scrolled away.
+      _focusNodes[row.node]?.context?.mounted ?? false;
+
   void _focus(int index) {
     final node = _focusNode(_rows[index].node);
-    // The context outlives a row that scrolled away.
-    if (node.context?.mounted ?? false) {
+    if (_isBuilt(_rows[index])) {
       node.requestFocus();
-      Scrollable.ensureVisible(
-        node.context!,
-        alignmentPolicy: index == 0
-            ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
-            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      // Each policy scrolls one way only, so together they reveal either side.
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ]) {
+        Scrollable.ensureVisible(node.context!, alignmentPolicy: policy);
+      }
       return;
     }
-    // The row is not built yet (Home or End in a long tree): scroll towards it
-    // until it is.
+    // Not built (far from what is on screen): scroll towards it until it is.
+    var near = _rows.indexWhere(_isBuilt);
+    if (near < 0) return;
+    if (index > near) near = _rows.lastIndexWhere(_isBuilt);
     final position = _scroll.position;
-    final target = index == 0 ? 0.0 : position.maxScrollExtent;
+    // Rows are at least 48 high, so this does not overshoot.
+    final target = (position.pixels + (index - near) * 48.0)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (target == position.pixels) return;
     _scroll.jumpTo(target);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && index < _rows.length) _focus(index);
