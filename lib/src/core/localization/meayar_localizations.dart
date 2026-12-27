@@ -65,6 +65,14 @@ class MeayarLocalizations {
     this.busyLabel = 'مشغول',
     this.offlineLabel = 'غير متصل',
     this.languageLabel = 'اللغة',
+    this.datePickerTypingPlaceholder = 'سنة\u200E/\u200Eشهر\u200E/\u200Eيوم',
+    this.datePickerOpenCalendarLabel = 'فتح التقويم',
+    this.datePickerInvalidDate = 'تاريخ غير صالح. اكتبه هكذا: 2026/03/25',
+    this.datePickerMinDateTemplate = 'لا يُقبل تاريخ قبل {date}',
+    this.datePickerMaxDateTemplate = 'لا يُقبل تاريخ بعد {date}',
+    this.timePickerPlaceholder = 'ساعة\u200E:\u200Eدقيقة',
+    this.timePickerInvalidTime = 'وقت غير صالح. اكتبه هكذا: 14:30',
+    this.clearFieldLabel = 'مسح',
   });
 
   final Locale locale;
@@ -161,6 +169,14 @@ class MeayarLocalizations {
 
   /// Screen reader name of the language switcher and its menu.
   final String languageLabel;
+  final String datePickerTypingPlaceholder;
+  final String datePickerOpenCalendarLabel;
+  final String datePickerInvalidDate;
+  final String datePickerMinDateTemplate;
+  final String datePickerMaxDateTemplate;
+  final String timePickerPlaceholder;
+  final String timePickerInvalidTime;
+  final String clearFieldLabel;
 
   String pageLabel(int page) => pageLabelTemplate.replaceFirst('{n}', '$page');
   String starsLabel(int count) => starsLabelTemplate.replaceFirst('{n}', '$count');
@@ -259,6 +275,14 @@ class MeayarLocalizations {
     busyLabel: 'Busy',
     offlineLabel: 'Offline',
     languageLabel: 'Language',
+    datePickerTypingPlaceholder: 'year\u200E/\u200Emonth\u200E/\u200Eday',
+    datePickerOpenCalendarLabel: 'Open calendar',
+    datePickerInvalidDate: 'Invalid date. Type it like 2026/03/25',
+    datePickerMinDateTemplate: 'No date before {date}',
+    datePickerMaxDateTemplate: 'No date after {date}',
+    timePickerPlaceholder: 'hour:minute',
+    timePickerInvalidTime: 'Invalid time. Type it like 14:30',
+    clearFieldLabel: 'Clear',
   );
 
   /// Returns a copy with the given strings replaced, e.g. in a custom delegate.
@@ -323,6 +347,14 @@ class MeayarLocalizations {
     String? busyLabel,
     String? offlineLabel,
     String? languageLabel,
+    String? datePickerTypingPlaceholder,
+    String? datePickerOpenCalendarLabel,
+    String? datePickerInvalidDate,
+    String? datePickerMinDateTemplate,
+    String? datePickerMaxDateTemplate,
+    String? timePickerPlaceholder,
+    String? timePickerInvalidTime,
+    String? clearFieldLabel,
   }) {
     return MeayarLocalizations(
       locale: locale ?? this.locale,
@@ -385,6 +417,14 @@ class MeayarLocalizations {
       busyLabel: busyLabel ?? this.busyLabel,
       offlineLabel: offlineLabel ?? this.offlineLabel,
       languageLabel: languageLabel ?? this.languageLabel,
+      datePickerTypingPlaceholder: datePickerTypingPlaceholder ?? this.datePickerTypingPlaceholder,
+      datePickerOpenCalendarLabel: datePickerOpenCalendarLabel ?? this.datePickerOpenCalendarLabel,
+      datePickerInvalidDate: datePickerInvalidDate ?? this.datePickerInvalidDate,
+      datePickerMinDateTemplate: datePickerMinDateTemplate ?? this.datePickerMinDateTemplate,
+      datePickerMaxDateTemplate: datePickerMaxDateTemplate ?? this.datePickerMaxDateTemplate,
+      timePickerPlaceholder: timePickerPlaceholder ?? this.timePickerPlaceholder,
+      timePickerInvalidTime: timePickerInvalidTime ?? this.timePickerInvalidTime,
+      clearFieldLabel: clearFieldLabel ?? this.clearFieldLabel,
     );
   }
 

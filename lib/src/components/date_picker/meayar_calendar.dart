@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/icons/meayar_icons.dart';
@@ -9,6 +10,7 @@ import '../../core/widgets/meayar_tap_target.dart';
 import '../../core/utils/hijri_date.dart';
 import '../../core/utils/meayar_numbering.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
+import 'meayar_picker_support.dart';
 
 enum MeayarCalendarType {
   gregorian,
@@ -25,6 +27,10 @@ enum _CalendarViewMode {
 /// Fully supports both Gregorian and Islamic Hijri calendars.
 /// Follows the app's ambient locale with support for explicit custom [Locale].
 /// Uses native Row/Column layout without internal Scrollables to prevent gesture arena conflicts.
+///
+/// The day grid is a single Tab stop. Arrow keys move by day and week (mirrored
+/// right to left), Home and End go to the start and end of the week, PageUp and
+/// PageDown change the month, and Enter or Space selects.
 class MeayarCalendar extends StatefulWidget {
   const MeayarCalendar({
     super.key,
@@ -38,6 +44,8 @@ class MeayarCalendar extends StatefulWidget {
     this.customWeekdayLabels,
     this.numberingSystem = MeayarNumberingSystem.latin,
     this.hijriConverter,
+    this.firstDate,
+    this.lastDate,
   });
 
   final DateTime selectedDate;
@@ -56,6 +64,12 @@ class MeayarCalendar extends StatefulWidget {
 
   /// Hijri conversion; defaults to [UmmAlQuraHijriConverter].
   final HijriConverter? hijriConverter;
+
+  /// Earliest day that can be chosen (the time of day is ignored).
+  final DateTime? firstDate;
+
+  /// Latest day that can be chosen (the time of day is ignored).
+  final DateTime? lastDate;
 
   /// Official Syrian / Levantine Gregorian month names (الشهور المشرقية السورية).
   ///
@@ -86,6 +100,9 @@ class MeayarCalendar extends StatefulWidget {
 class _MeayarCalendarState extends State<MeayarCalendar> {
   late int _displayYear;
   late int _displayMonth; // 1-12
+  /// The one day of the grid that Tab reaches.
+  late int _cursorDay;
+  final _dayNodes = List.generate(31, (_) => FocusNode());
   _CalendarViewMode _viewMode = _CalendarViewMode.days;
   ScrollController? _yearScrollController;
 
@@ -109,7 +126,10 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
     super.didUpdateWidget(oldWidget);
     if (widget.selectedDate != oldWidget.selectedDate ||
         widget.calendarType != oldWidget.calendarType ||
-        widget.hijriConverter != oldWidget.hijriConverter) {
+        widget.hijriConverter != oldWidget.hijriConverter ||
+        // By day: a bound like DateTime.now() differs on every rebuild.
+        !DateUtils.isSameDay(widget.firstDate, oldWidget.firstDate) ||
+        !DateUtils.isSameDay(widget.lastDate, oldWidget.lastDate)) {
       _initDisplayDates();
     }
   }
@@ -117,33 +137,119 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
   @override
   void dispose() {
     _yearScrollController?.dispose();
+    for (final node in _dayNodes) {
+      node.dispose();
+    }
     super.dispose();
   }
 
+  /// The years of the year grid, in the calendar's own era.
+  List<int> _years() {
+    final first = widget.firstDate == null
+        ? _displayYear - 50
+        : _parts(widget.firstDate!).year;
+    final last = widget.lastDate == null
+        ? _displayYear + 50
+        : _parts(widget.lastDate!).year;
+    return List.generate(last - first + 1, (i) => first + i);
+  }
+
   void _openYearPicker() {
-    final center = _displayYear;
-    final years = List.generate(101, (i) => center - 50 + i);
-    final initialIndex = years.indexOf(_displayYear);
-    final scrollOffset = (initialIndex / 3).floor() * 52.0;
+    final years = _years();
+    // Rows are 52px apart and the grid is 250px high.
+    final maxOffset = math.max(0.0, (years.length / 3).ceil() * 52.0 - 4.0 - 250.0);
+    final scrollOffset = (years.indexOf(_displayYear) ~/ 3) * 52.0;
 
     _yearScrollController?.dispose();
     _yearScrollController = ScrollController(
-      initialScrollOffset: scrollOffset.clamp(0.0, double.infinity),
+      initialScrollOffset: math.min(scrollOffset, maxOffset),
     );
     setState(() {
       _viewMode = _CalendarViewMode.years;
     });
   }
 
-  void _initDisplayDates() {
+  ({int year, int month, int day}) _parts(DateTime date) {
     if (widget.calendarType == MeayarCalendarType.hijri) {
-      final h = _hijri.fromGregorian(widget.selectedDate);
-      _displayYear = h.hYear;
-      _displayMonth = h.hMonth;
-    } else {
-      _displayYear = widget.selectedDate.year;
-      _displayMonth = widget.selectedDate.month;
+      final h = _hijri.fromGregorian(date);
+      return (year: h.hYear, month: h.hMonth, day: h.hDay);
     }
+    return (year: date.year, month: date.month, day: date.day);
+  }
+
+  DateTime _toDate(int year, int month, int day) =>
+      widget.calendarType == MeayarCalendarType.hijri
+          ? _hijri.toGregorian(HijriDate(hYear: year, hMonth: month, hDay: day))
+          : DateTime(year, month, day);
+
+  DateTime _clamp(DateTime date) =>
+      meayarClampDate(date, widget.firstDate, widget.lastDate);
+
+  bool _isAllowed(DateTime date) => _clamp(date) == date;
+
+  /// Whether any day of the month is within [MeayarCalendar.firstDate] and
+  /// [MeayarCalendar.lastDate].
+  bool _monthAllowed(int year, int month) {
+    final first = widget.firstDate;
+    final last = widget.lastDate;
+    return (first == null ||
+            !_toDate(year, month, _getDaysInMonth(year, month))
+                .isBefore(DateUtils.dateOnly(first))) &&
+        (last == null || !_toDate(year, month, 1).isAfter(DateUtils.dateOnly(last)));
+  }
+
+  void _show(DateTime date) {
+    final parts = _parts(date);
+    _displayYear = parts.year;
+    _displayMonth = parts.month;
+    _cursorDay = parts.day;
+  }
+
+  void _initDisplayDates() => _show(_clamp(widget.selectedDate));
+
+  /// The cursor's day, [delta] months away (or that month's last day).
+  DateTime _monthsAway(int delta) {
+    final index = _displayYear * 12 + _displayMonth - 1 + delta;
+    final year = index ~/ 12;
+    final month = index % 12 + 1;
+    return _toDate(year, month, math.min(_cursorDay, _getDaysInMonth(year, month)));
+  }
+
+  KeyEventResult _handleDayKey(KeyEvent event, int firstDayOfWeek) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final current = _toDate(_displayYear, _displayMonth, _cursorDay);
+    final column = (current.weekday - firstDayOfWeek + 7) % 7;
+    final forward = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    DateTime inDays(int days) =>
+        DateTime(current.year, current.month, current.day + days);
+
+    final DateTime target;
+    if (key == LogicalKeyboardKey.arrowRight) {
+      target = inDays(forward);
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      target = inDays(-forward);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      target = inDays(-7);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      target = inDays(7);
+    } else if (key == LogicalKeyboardKey.home) {
+      target = inDays(-column);
+    } else if (key == LogicalKeyboardKey.end) {
+      target = inDays(6 - column);
+    } else if (key == LogicalKeyboardKey.pageUp) {
+      target = _monthsAway(-1);
+    } else if (key == LogicalKeyboardKey.pageDown) {
+      target = _monthsAway(1);
+    } else {
+      return KeyEventResult.ignored;
+    }
+
+    setState(() => _show(_clamp(target)));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _dayNodes[_cursorDay - 1].requestFocus();
+    });
+    return KeyEventResult.handled;
   }
 
   Locale _getEffectiveLocale(BuildContext context) {
@@ -261,27 +367,9 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
     return DateUtils.getDaysInMonth(year, month);
   }
 
-  void _prevMonth() {
-    setState(() {
-      if (_displayMonth == 1) {
-        _displayMonth = 12;
-        _displayYear--;
-      } else {
-        _displayMonth--;
-      }
-    });
-  }
+  void _prevMonth() => setState(() => _show(_clamp(_monthsAway(-1))));
 
-  void _nextMonth() {
-    setState(() {
-      if (_displayMonth == 12) {
-        _displayMonth = 1;
-        _displayYear++;
-      } else {
-        _displayMonth++;
-      }
-    });
-  }
+  void _nextMonth() => setState(() => _show(_clamp(_monthsAway(1))));
 
   @override
   Widget build(BuildContext context) {
@@ -299,6 +387,15 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
     final firstDayOfWeek = _getEffectiveFirstDayOfWeek(context, effectiveLocale);
     final prevIcon = MeayarIcons.chevronLeft;
     final nextIcon = MeayarIcons.chevronRight;
+    final inDays = _viewMode == _CalendarViewMode.days;
+    final canGoBack = inDays &&
+        _monthAllowed(
+            _displayMonth == 1 ? _displayYear - 1 : _displayYear,
+            _displayMonth == 1 ? 12 : _displayMonth - 1);
+    final canGoForward = inDays &&
+        _monthAllowed(
+            _displayMonth == 12 ? _displayYear + 1 : _displayYear,
+            _displayMonth == 12 ? 1 : _displayMonth + 1);
 
     return MeayarHitHost(child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
@@ -322,9 +419,10 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
                 constraints: const BoxConstraints(minWidth: 36.0, minHeight: 36.0),
                 iconSize: 20.0,
                 icon: Icon(prevIcon),
-                onPressed: _viewMode == _CalendarViewMode.days ? _prevMonth : null,
+                onPressed: canGoBack ? _prevMonth : null,
                 tooltip: loc.previousMonthTooltip,
-                color: _viewMode == _CalendarViewMode.days ? colors.iconPrimary : Colors.transparent,
+                color: inDays ? colors.iconPrimary : Colors.transparent,
+                disabledColor: inDays ? colors.iconDisabled : null,
               ))),
 
               // Month & Year clickable dropdown selectors (takes center space).
@@ -448,9 +546,10 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
                 constraints: const BoxConstraints(minWidth: 36.0, minHeight: 36.0),
                 iconSize: 20.0,
                 icon: Icon(nextIcon),
-                onPressed: _viewMode == _CalendarViewMode.days ? _nextMonth : null,
+                onPressed: canGoForward ? _nextMonth : null,
                 tooltip: loc.nextMonthTooltip,
-                color: _viewMode == _CalendarViewMode.days ? colors.iconPrimary : Colors.transparent,
+                color: inDays ? colors.iconPrimary : Colors.transparent,
+                disabledColor: inDays ? colors.iconDisabled : null,
               ))),
             ],
           ),
@@ -476,13 +575,9 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
     final daysInMonth = _getDaysInMonth(_displayYear, _displayMonth);
 
     // Compute start day offset
-    int firstWeekday;
-    if (widget.calendarType == MeayarCalendarType.hijri) {
-      final gDate = _hijri.toGregorian(HijriDate(hYear: _displayYear, hMonth: _displayMonth, hDay: 1));
-      firstWeekday = gDate.weekday; // 1 = Monday ... 7 = Sunday
-    } else {
-      firstWeekday = DateTime(_displayYear, _displayMonth, 1).weekday;
-    }
+    final firstWeekday =
+        _toDate(_displayYear, _displayMonth, 1).weekday; // 1 = Monday ... 7 = Sunday
+    final selectedParts = _parts(widget.selectedDate);
 
     final offset = (firstWeekday - firstDayOfWeek + 7) % 7;
     final totalCells = offset + daysInMonth;
@@ -513,7 +608,12 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
         const SizedBox(height: 11.0 - (rowHeight - 38.0) / 2),
 
         // Grid of Days as pure Rows (No inner Scrollables!)
-        ...List.generate(numWeeks, (weekIndex) {
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onKeyEvent: (_, event) => _handleDayKey(event, firstDayOfWeek),
+          child: Column(children: List.generate(numWeeks, (weekIndex) {
           return SizedBox(
             height: rowHeight,
             child: Row(
@@ -524,32 +624,22 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
                 }
 
                 final day = cellIndex - offset + 1;
-                bool isSelected;
-
-                if (widget.calendarType == MeayarCalendarType.hijri) {
-                  final hSelected = _hijri.fromGregorian(widget.selectedDate);
-                  isSelected = hSelected.hYear == _displayYear &&
-                      hSelected.hMonth == _displayMonth &&
-                      hSelected.hDay == day;
-                } else {
-                  isSelected = widget.selectedDate.year == _displayYear &&
-                      widget.selectedDate.month == _displayMonth &&
-                      widget.selectedDate.day == day;
-                }
+                final isSelected = selectedParts == (year: _displayYear, month: _displayMonth, day: day);
+                final date = _toDate(_displayYear, _displayMonth, day);
+                final allowed = _isAllowed(date);
+                final node = _dayNodes[day - 1]..skipTraversal = day != _cursorDay;
 
                 return Expanded(
                   child: MeayarTapTarget(child: SizedBox(
                     height: dayHeight,
-                    child: Semantics(button: true, selected: isSelected, child: MeayarFocusRing(borderRadius: meayar.shapes.pill, inset: true, child: InkWell(
-                      onTap: () {
-                        DateTime selected;
-                        if (widget.calendarType == MeayarCalendarType.hijri) {
-                          selected = _hijri.toGregorian(HijriDate(hYear: _displayYear, hMonth: _displayMonth, hDay: day));
-                        } else {
-                          selected = DateTime(_displayYear, _displayMonth, day);
-                        }
-                        widget.onDateSelected(selected);
-                      },
+                    child: Semantics(button: true, enabled: allowed, selected: isSelected, child: MeayarFocusRing(borderRadius: meayar.shapes.pill, inset: true, child: InkWell(
+                      focusNode: node,
+                      onTap: allowed
+                          ? () {
+                              setState(() => _cursorDay = day);
+                              widget.onDateSelected(date);
+                            }
+                          : null,
                       borderRadius: meayar.shapes.pill,
                       child: Container(
                         decoration: BoxDecoration(
@@ -562,7 +652,11 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
                           child: Text(
                             widget.numberingSystem.format('$day'),
                             style: typography.textSmMedium.copyWith(
-                              color: isSelected ? colors.textInverse : colors.textPrimary,
+                              color: isSelected
+                                  ? colors.textInverse
+                                  : allowed
+                                      ? colors.textPrimary
+                                      : colors.textDisabled,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                             ),
                           ),
@@ -574,7 +668,8 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
               }),
             ),
           );
-        }),
+        })),
+        ),
       ],
     );
   }
@@ -592,8 +687,9 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
       newSelectedDate = DateTime(_displayYear, month, day);
     }
 
+    newSelectedDate = _clamp(newSelectedDate);
     setState(() {
-      _displayMonth = month;
+      _show(newSelectedDate);
       _viewMode = _CalendarViewMode.days;
     });
 
@@ -613,8 +709,9 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
       newSelectedDate = DateTime(year, _displayMonth, day);
     }
 
+    newSelectedDate = _clamp(newSelectedDate);
     setState(() {
-      _displayYear = year;
+      _show(newSelectedDate);
       _viewMode = _CalendarViewMode.days;
     });
 
@@ -660,12 +757,13 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
               children: List.generate(columns, (colIndex) {
                 final month = rowIndex * columns + colIndex + 1;
                 final isSelected = _displayMonth == month;
+                final allowed = _monthAllowed(_displayYear, month);
 
                 return Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-                    child: Semantics(button: true, selected: isSelected, child: MeayarFocusRing(borderRadius: BorderRadius.circular(8.0), child: InkWell(
-                      onTap: () => _selectMonth(month),
+                    child: Semantics(button: true, enabled: allowed, selected: isSelected, child: MeayarFocusRing(borderRadius: BorderRadius.circular(8.0), child: InkWell(
+                      onTap: allowed ? () => _selectMonth(month) : null,
                       borderRadius: BorderRadius.circular(8.0),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48.0),
@@ -682,7 +780,11 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
                         child: Text(
                           _getMonthName(month, effectiveLocale),
                           style: (isSelected ? typography.textSmBold : typography.textSm).copyWith(
-                            color: isSelected ? colors.textInverse : colors.textPrimary,
+                            color: isSelected
+                                ? colors.textInverse
+                                : allowed
+                                    ? colors.textPrimary
+                                    : colors.textDisabled,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -703,8 +805,7 @@ class _MeayarCalendarState extends State<MeayarCalendar> {
     final colors = meayar.colors;
     final typography = meayar.typography;
 
-    final center = _displayYear;
-    final years = List.generate(101, (i) => center - 50 + i);
+    final years = _years();
 
     return SizedBox(
       height: 250.0,
