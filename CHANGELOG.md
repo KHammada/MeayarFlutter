@@ -4,11 +4,19 @@
 
 ### Fixed
 
+* Focus ring, snackbars, link hover and the language switcher follow a custom brand colour.
+* Dividers and section headers are visible in the dark theme.
+* `MeayarSelect` and `MeayarDatePicker` drop the "required" error as soon as a value is picked inside an autovalidating `Form`.
+* A loading `MeayarButton` no longer stretches to the whole row unless `fullWidth`.
+* File names without Arabic letters, such as `2024.pdf`, keep their order in Arabic.
 * `MeayarTabs` scrolls instead of breaking a word when equal widths cannot fit.
 * References such as `#94821` and sizes such as `10 MB` keep their order in Arabic alerts, snackbars, toasts and file upload texts.
 
 ### Behaviour changes
 
+* `createThemeData` sets `visualDensity` from `MeayarThemeData.density` (standard by default), so desktop Material widgets are no longer adaptively compact.
+* `MeayarTabs` are announced as tabs instead of buttons, and arrow keys move between them.
+* The floating action button uses the brand colour.
 * **Breaking:** requires Flutter 3.47 or newer (Dart 3.13).
 * **Breaking:** the library now uses [`material_ui`](https://pub.dev/packages/material_ui) instead of `package:flutter/material.dart`. Apps should migrate too: `dart fix --apply --code=migrate_design_widgets`, then set `localizationsDelegates` to `[MeayarLocalizations.delegate, ...GlobalMaterialLocalizations.delegates]` from `material_ui`. Apps still on `flutter/material.dart` get a `ThemeData` type error from `MeayarTheme.createThemeData`, and library widgets do not see their `Theme`, `Scaffold` or localizations. See the [migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui).
 * Some displayed Hijri dates change by a day or two: Umm al-Qura is now used for AH 1300-1600.
@@ -22,6 +30,16 @@
 
 ### Added
 
+* `MeayarColors.withBrand`, `backgroundBrandSolid` and `focusRing`; `MeayarThemeData.density`.
+* `MeayarTable`: row taps, load more, footer, totals, sorting, density, numeric and flexible columns, row and text styles.
+* `MeayarListRow`, `MeayarSectionHeader`, `MeayarFilterChip`, `MeayarDescriptionList`, `MeayarComment`; `MeayarTag.textStyle`.
+* `MeayarTextField`: input formatters, length limit with counter, suffix text, clear button, autofill hints, autofocus.
+* `MeayarNumberField`, `MeayarScaleInput` and a per-item selected colour in segmented buttons.
+* `MeayarSearchSelect`: asynchronous search, load more, single or multiple selection.
+* `MeayarTimePicker`; date limits, clearing, typed entry and `validator` on `MeayarDatePicker`; keyboard navigation in `MeayarCalendar`.
+* `MeayarSidebar`, `MeayarActionBar`, `showMeayarSidePanel` and `MeayarDialog.confirmLoading`.
+* Vertical `MeayarStepper` with step states, `MeayarTimeline`, and tabs with icons and counts.
+* `MeayarFileUpload` in a `Form`, disabled state, extra actions and thumbnails; `MeayarTree`.
 * `MeayarTypography` has all 36 official text styles (17 new, such as `headingXlRegular` and `textLgBold`) and a `scale` option for the official tablet and desktop sizes.
 * `MeayarSyriaIcons`: the official Syria icons (emblem, flag and governorate landmarks), each in line and `Fill` variants.
 * `validator` and `onSaved` on `MeayarTextField` and `MeayarSelect`; both work inside a `Form`.
