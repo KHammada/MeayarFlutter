@@ -65,6 +65,10 @@ class MeayarLocalizations {
     this.busyLabel = 'مشغول',
     this.offlineLabel = 'غير متصل',
     this.languageLabel = 'اللغة',
+    this.clearLabel = 'مسح',
+    this.increaseLabel = 'زيادة',
+    this.decreaseLabel = 'إنقاص',
+    this.countOfTemplate = '{n} من {max}',
   });
 
   final Locale locale;
@@ -161,6 +165,15 @@ class MeayarLocalizations {
 
   /// Screen reader name of the language switcher and its menu.
   final String languageLabel;
+
+  // Fields: clear and step buttons, length counter and number scale.
+  final String clearLabel;
+  final String increaseLabel;
+  final String decreaseLabel;
+  final String countOfTemplate;
+
+  String countOf(int count, int max) =>
+      countOfTemplate.replaceFirst('{n}', '$count').replaceFirst('{max}', '$max');
 
   String pageLabel(int page) => pageLabelTemplate.replaceFirst('{n}', '$page');
   String starsLabel(int count) => starsLabelTemplate.replaceFirst('{n}', '$count');
@@ -259,6 +272,10 @@ class MeayarLocalizations {
     busyLabel: 'Busy',
     offlineLabel: 'Offline',
     languageLabel: 'Language',
+    clearLabel: 'Clear',
+    increaseLabel: 'Increase',
+    decreaseLabel: 'Decrease',
+    countOfTemplate: '{n} of {max}',
   );
 
   /// Returns a copy with the given strings replaced, e.g. in a custom delegate.
@@ -323,6 +340,10 @@ class MeayarLocalizations {
     String? busyLabel,
     String? offlineLabel,
     String? languageLabel,
+    String? clearLabel,
+    String? increaseLabel,
+    String? decreaseLabel,
+    String? countOfTemplate,
   }) {
     return MeayarLocalizations(
       locale: locale ?? this.locale,
@@ -385,6 +406,10 @@ class MeayarLocalizations {
       busyLabel: busyLabel ?? this.busyLabel,
       offlineLabel: offlineLabel ?? this.offlineLabel,
       languageLabel: languageLabel ?? this.languageLabel,
+      clearLabel: clearLabel ?? this.clearLabel,
+      increaseLabel: increaseLabel ?? this.increaseLabel,
+      decreaseLabel: decreaseLabel ?? this.decreaseLabel,
+      countOfTemplate: countOfTemplate ?? this.countOfTemplate,
     );
   }
 
