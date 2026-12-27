@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/localization/meayar_localizations.dart';
 import '../../core/theme/meayar_theme.dart';
+import '../../core/utils/form_field_sync.dart';
 import '../../core/utils/meayar_numbering.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import 'meayar_form_field_wrapper.dart';
@@ -115,8 +116,8 @@ class MeayarScaleInput extends StatelessWidget {
           child: InkWell(
             onTap: interactive
                 ? () {
-                    field.didChange(number);
                     onChanged!(number);
+                    didChangeNextFrame(field, number);
                   }
                 : null,
             customBorder: shape,

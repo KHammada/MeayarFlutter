@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
@@ -73,8 +74,18 @@ class _MeayarNumberFieldState extends State<MeayarNumberField> {
     // An echo of what was just reported must not rewrite half typed text.
     if (widget.value != oldWidget.value && widget.value != _value) {
       _value = widget.value;
-      _write(_format(_value));
+      _writeNextFrame();
     }
+  }
+
+  /// Writing the text notifies an enclosing Form, which may not happen during a
+  /// build or in the middle of its reset.
+  void _writeNextFrame() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) _write(_format(_value));
+      })
+      ..ensureVisualUpdate();
   }
 
   @override
@@ -136,9 +147,19 @@ class _MeayarNumberFieldState extends State<MeayarNumberField> {
 
   void _stepBy(int direction) {
     final value = _value;
-    final next = _normalize(value == null ? widget.min ?? 0 : value + direction * widget.step);
+    final base = widget.min ?? 0;
+    var target = base;
+    if (value != null) {
+      // The next step in that direction, also from a value between two steps.
+      final steps = (value - base) / widget.step;
+      final index = direction > 0 ? (steps + 1e-9).floor() + 1 : (steps - 1e-9).ceil() - 1;
+      target = base + index * widget.step;
+    }
+    final next = _normalize(target);
     _write(_format(next));
     _report(next);
+    // Focus stays on the button, so say what the number became.
+    SemanticsService.sendAnnouncement(View.of(context), _format(next), Directionality.of(context));
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -174,6 +195,17 @@ class _MeayarNumberFieldState extends State<MeayarNumberField> {
       enabled: widget.enabled,
       validator: widget.validator == null ? null : (_) => widget.validator!(_value),
       onSaved: widget.onSaved == null ? null : (_) => widget.onSaved!(_value),
+      // Reset returns to the app's value, not to what the field first showed.
+      onReset: () {
+        final value = widget.value;
+        WidgetsBinding.instance
+          ..addPostFrameCallback((_) {
+            if (!mounted) return;
+            _write(_format(value));
+            _report(value);
+          })
+          ..ensureVisualUpdate();
+      },
       builder: (field) {
         _field = field;
         return Focus(
@@ -194,7 +226,7 @@ class _MeayarNumberFieldState extends State<MeayarNumberField> {
               label: widget.label,
               isMandatory: widget.isMandatory,
               helperText: widget.helperText,
-              errorMessage: widget.errorMessage ?? field.errorText,
+              errorMessage: widget.errorMessage?.isNotEmpty == true ? widget.errorMessage : field.errorText,
               isError: field.hasError,
               enabled: widget.enabled,
               suffixText: widget.suffixText,

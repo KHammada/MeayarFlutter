@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/theme/meayar_colors.dart';
@@ -211,6 +213,12 @@ class MeayarSnackbarWidget extends StatelessWidget {
   }
 }
 
+/// WCAG contrast ratio of two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
 class _MeayarSnackbarResolvedStyle {
   const _MeayarSnackbarResolvedStyle({
     required this.bg,
@@ -245,8 +253,10 @@ class _MeayarSnackbarResolvedStyle {
         return _MeayarSnackbarResolvedStyle(
           bg: colors.backgroundBrandSolid,
           fg: colors.onBrandSolid,
-          // Gold does not read on a light brand fill.
-          actionColor: colors.onBrandSolid == MeayarPrimitives.white ? MeayarPrimitives.syrianGold400 : colors.onBrandSolid,
+          // Gold only where it reads; a lighter brand fill would wash it out.
+          actionColor: _contrast(MeayarPrimitives.syrianGold400, colors.backgroundBrandSolid) >= 4.5
+              ? MeayarPrimitives.syrianGold400
+              : colors.onBrandSolid,
           side: outline,
         );
       case MeayarSnackbarStyle.success:

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/localization/meayar_localizations.dart';
 import '../../core/theme/meayar_theme.dart';
+import '../../core/utils/form_field_sync.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import '../../core/widgets/meayar_tap_target.dart';
 import '../inputs/meayar_text_field.dart';
@@ -217,7 +218,7 @@ class _MeayarTypedFieldState<T> extends State<MeayarTypedField<T>> {
       _controller.text = widget.format(value);
     });
     widget.onChanged(value);
-    field.didChange(value);
+    didChangeNextFrame(field, value);
   }
 
   @override

@@ -221,6 +221,8 @@ class _MeayarFileUploadState extends State<MeayarFileUpload> {
     final next = _take();
     if (listEquals(next, _snapshot)) return;
     _snapshot = next;
+    // A field with no form role must not make the Form autovalidate.
+    if (widget.validator == null && widget.onSaved == null) return;
     // Deferred: didChange rebuilds the surrounding Form, which is illegal now.
     WidgetsBinding.instance.addPostFrameCallback((_) => _field.currentState?.didChange(widget.files));
   }
@@ -231,7 +233,8 @@ class _MeayarFileUploadState extends State<MeayarFileUpload> {
       key: _field,
       enabled: widget.enabled,
       initialValue: widget.files,
-      validator: widget.validator == null ? null : (_) => widget.validator!(widget.files),
+      // FormState.validate ignores FormField.enabled, so a disabled field drops it.
+      validator: widget.validator == null || !widget.enabled ? null : (_) => widget.validator!(widget.files),
       onSaved: widget.onSaved == null ? null : (_) => widget.onSaved!(widget.files),
       builder: _buildField,
     );
@@ -333,7 +336,7 @@ class _MeayarFileUploadState extends State<MeayarFileUpload> {
       label: widget.label,
       isMandatory: widget.isMandatory,
       enabled: enabled,
-      errorMessage: field.errorText,
+      errorMessage: enabled ? field.errorText : null,
       child: uploadContent,
     );
   }

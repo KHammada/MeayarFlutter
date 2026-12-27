@@ -107,9 +107,11 @@ class MeayarTable<T> extends StatefulWidget {
   final Widget? footer;
 
   /// Called when the rows are scrolled near their end, or do not fill the
-  /// table. Not called again until the number of [items] changes: after a
-  /// failed load offer a retry in the [footer], and give the table a new [key]
-  /// when a new query may return the same number of items.
+  /// table; never while [items] is empty. Not called again until the number of
+  /// [items] changes: after a failed load offer a retry in the [footer], and
+  /// give the table a new [key] when a new query may return the same number of
+  /// items. May be null while loading or on the last page; set [isLazy] if it
+  /// can already be null when the table first appears.
   final VoidCallback? onEndReached;
 
   /// Cell padding density. Defaults to [ThemeData.visualDensity].
@@ -143,8 +145,11 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
   /// The item count [MeayarTable.onEndReached] was last called for.
   int? _reportedLength;
 
-  /// Attached to the rows only when [MeayarTable.onEndReached] is set.
   late final ScrollController _scroll = ScrollController()..addListener(_checkEnd);
+
+  /// Stays true once [MeayarTable.onEndReached] was set, so that passing null
+  /// while loading does not take the rows' own scroll away.
+  bool _paged = false;
 
   @override
   void dispose() {
@@ -233,7 +238,8 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
       );
     }
 
-    final lazy = widget.isLazy || widget.maxHeight != null || widget.onEndReached != null;
+    _paged = _paged || widget.onEndReached != null;
+    final lazy = widget.isLazy || widget.maxHeight != null || _paged;
     final hasTotals = columns.any((c) => c.total != null);
     final headerStyle = typography.textXsMedium.copyWith(color: colors.textSecondary).merge(widget.headerStyle);
     final ambientStyle = DefaultTextStyle.of(context).style;
@@ -422,7 +428,7 @@ class _MeayarTableState<T> extends State<MeayarTable<T>> {
                   child: FocusTraversalGroup(
                     policy: OrderedTraversalPolicy(),
                     child: CustomScrollView(
-                      controller: widget.onEndReached == null ? null : _scroll,
+                      controller: _paged ? _scroll : null,
                       semanticChildCount: items.length,
                       slivers: [
                         // Inside the scroll view: its semantics node must not

@@ -106,7 +106,8 @@ class MeayarTimeline extends StatelessWidget {
                     margin: const EdgeInsets.only(top: 8.0),
                     padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
                     decoration: BoxDecoration(
-                      color: colors.backgroundSubtle,
+                      // Dark subtle is the page colour, which would hide the box.
+                      color: colors.isDark ? colors.backgroundMuted : colors.backgroundSubtle,
                       borderRadius: meayar.shapes.small,
                     ),
                     child: Text(entry.note!, style: typography.textSm.copyWith(color: colors.textSecondary)),
@@ -121,6 +122,8 @@ class MeayarTimeline extends StatelessWidget {
           return Semantics(
             role: SemanticsRole.listItem,
             container: true,
+            // Keeps a linked name before the action it belongs to.
+            explicitChildNodes: true,
             child: MeayarRailItem(
               markerSize: _marker,
               markerTop: _markerTop,

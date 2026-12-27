@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,9 +57,13 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
   late final Set<T> _expanded = {...widget.initiallyExpanded};
   final _focusNodes = <T, FocusNode>{};
   final _scroll = ScrollController();
+
+  /// The tree's one Tab stop. It hands focus to a row, which may first have to
+  /// be scrolled back into existence.
+  final _entry = FocusNode();
   List<_Row<T>> _rows = const [];
 
-  /// The one row Tab stops on.
+  /// The row focused last, where Tab returns.
   T? _active;
 
   @override
@@ -66,6 +72,7 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
       node.dispose();
     }
     _scroll.dispose();
+    _entry.dispose();
     super.dispose();
   }
 
@@ -79,9 +86,19 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
 
   FocusNode _focusNode(T node) => _focusNodes.putIfAbsent(node, FocusNode.new);
 
-  void _toggle(T node) => setState(() {
-        if (!_expanded.remove(node)) _expanded.add(node);
-      });
+  void _toggle(T node) {
+    if (_expanded.contains(node)) {
+      // Focus inside the closing branch moves to its node instead of being lost.
+      final index = _rows.indexWhere((r) => r.node == node);
+      final focused = _rows.indexWhere((r) => _focusNodes[r.node]?.hasFocus ?? false);
+      if (focused > index && _rows.sublist(index + 1, focused + 1).every((r) => r.depth > _rows[index].depth)) {
+        _focusNode(node).requestFocus();
+      }
+    }
+    setState(() {
+      if (!_expanded.remove(node)) _expanded.add(node);
+    });
+  }
 
   void _activate(_Row<T> row) {
     if (widget.onNodeTap != null) {
@@ -126,8 +143,16 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
 
   KeyEventResult _handleKey(int index, KeyEvent event) {
     final row = _rows[index];
-    // Keys meant for a control inside the row are left to it.
-    if (event is KeyUpEvent || !_focusNode(row.node).hasPrimaryFocus) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    // Keys meant for a control inside the row are left to it, and chords such as
+    // Alt+Left belong to the platform.
+    if (event is KeyUpEvent ||
+        !_focusNode(row.node).hasPrimaryFocus ||
+        keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final key = event.logicalKey;
     final open = _expanded.contains(row.node);
@@ -163,16 +188,25 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
     final rows = <_Row<T>>[];
     _flatten(widget.roots, null, 0, rows);
     _rows = rows;
-    final tabStop = rows.any((r) => r.node == _active) ? _active : rows.firstOrNull?.node;
-
-    return ListView.builder(
-      controller: _scroll,
-      itemCount: rows.length,
-      itemBuilder: (context, index) => _buildRow(context, index, tabStop),
+    return Focus(
+      focusNode: _entry,
+      includeSemantics: false,
+      onFocusChange: (focused) {
+        // Out of the way while a row has focus, so Shift+Tab leaves the tree.
+        _entry.skipTraversal = focused && !_entry.hasPrimaryFocus;
+        if (_entry.hasPrimaryFocus && _rows.isNotEmpty) {
+          _focus(math.max(0, _rows.indexWhere((r) => r.node == _active)));
+        }
+      },
+      child: ListView.builder(
+        controller: _scroll,
+        itemCount: rows.length,
+        itemBuilder: _buildRow,
+      ),
     );
   }
 
-  Widget _buildRow(BuildContext context, int index, T? tabStop) {
+  Widget _buildRow(BuildContext context, int index) {
     final row = _rows[index];
     final meayar = context.meayar;
     final colors = meayar.colors;
@@ -180,7 +214,7 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
     final hasChildren = row.children.isNotEmpty;
     final open = hasChildren && _expanded.contains(row.node);
     final selected = widget.selected != null && widget.selected == row.node;
-    final focusNode = _focusNode(row.node)..skipTraversal = row.node != tabStop;
+    final focusNode = _focusNode(row.node)..skipTraversal = true;
 
     return KeyedSubtree(
       key: ValueKey<T>(row.node),
@@ -191,7 +225,7 @@ class _MeayarTreeState<T> extends State<MeayarTree<T>> {
         child: Focus(
           focusNode: focusNode,
           onFocusChange: (_) {
-            if (focusNode.hasFocus && _active != row.node) setState(() => _active = row.node);
+            if (focusNode.hasFocus) _active = row.node;
           },
           onKeyEvent: (_, event) => _handleKey(index, event),
           child: MeayarFocusRing(
