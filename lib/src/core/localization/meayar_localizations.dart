@@ -58,6 +58,8 @@ class MeayarLocalizations {
     this.ratingLabel = 'التقييم',
     this.starsLabelTemplate = 'التقييم {n}',
     this.loadingLabel = 'جارٍ التحميل',
+    this.tableSortedAscending = 'مرتّب تصاعديًّا',
+    this.tableSortedDescending = 'مرتّب تنازليًّا',
     this.completedLabel = 'مكتملة',
     this.currentStepLabel = 'الخطوة الحالية',
     this.requiredLabel = 'مطلوب',
@@ -152,6 +154,8 @@ class MeayarLocalizations {
   final String ratingLabel;
   final String starsLabelTemplate;
   final String loadingLabel;
+  final String tableSortedAscending;
+  final String tableSortedDescending;
   final String completedLabel;
   final String currentStepLabel;
   final String requiredLabel;
@@ -252,6 +256,8 @@ class MeayarLocalizations {
     ratingLabel: 'Rating',
     starsLabelTemplate: 'Rate {n}',
     loadingLabel: 'Loading',
+    tableSortedAscending: 'Sorted ascending',
+    tableSortedDescending: 'Sorted descending',
     completedLabel: 'Completed',
     currentStepLabel: 'Current step',
     requiredLabel: 'required',
@@ -316,6 +322,8 @@ class MeayarLocalizations {
     String? ratingLabel,
     String? starsLabelTemplate,
     String? loadingLabel,
+    String? tableSortedAscending,
+    String? tableSortedDescending,
     String? completedLabel,
     String? currentStepLabel,
     String? requiredLabel,
@@ -378,6 +386,8 @@ class MeayarLocalizations {
       ratingLabel: ratingLabel ?? this.ratingLabel,
       starsLabelTemplate: starsLabelTemplate ?? this.starsLabelTemplate,
       loadingLabel: loadingLabel ?? this.loadingLabel,
+      tableSortedAscending: tableSortedAscending ?? this.tableSortedAscending,
+      tableSortedDescending: tableSortedDescending ?? this.tableSortedDescending,
       completedLabel: completedLabel ?? this.completedLabel,
       currentStepLabel: currentStepLabel ?? this.currentStepLabel,
       requiredLabel: requiredLabel ?? this.requiredLabel,
