@@ -13,6 +13,7 @@ class MeayarFormFieldWrapper extends StatelessWidget {
     this.isError = false,
     this.enabled = true,
     this.labelledByChild = false,
+    this.counter,
   });
 
   final Widget child;
@@ -26,12 +27,23 @@ class MeayarFormFieldWrapper extends StatelessWidget {
   /// Set when [child] announces [label] itself, so it is not read twice.
   final bool labelledByChild;
 
+  /// Shown under [child] at the end, beside the helper or error text.
+  final Widget? counter;
+
   @override
   Widget build(BuildContext context) {
     final meayar = context.meayar;
     final colors = meayar.colors;
     final typography = meayar.typography;
     final hasError = isError || (errorMessage != null && errorMessage!.isNotEmpty);
+    final message = hasError || (helperText != null && helperText!.isNotEmpty)
+        ? Semantics(liveRegion: hasError, child: Text(
+            hasError ? (errorMessage ?? '') : helperText!,
+            style: typography.textXs.copyWith(
+              color: hasError ? colors.textError : colors.textSecondary,
+            ),
+          ))
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,14 +73,19 @@ class MeayarFormFieldWrapper extends StatelessWidget {
           const SizedBox(height: 6.0),
         ],
         child,
-        if (hasError || (helperText != null && helperText!.isNotEmpty)) ...[
+        if (message != null || counter != null) ...[
           const SizedBox(height: 4.0),
-          Semantics(liveRegion: hasError, child: Text(
-            hasError ? (errorMessage ?? '') : helperText!,
-            style: typography.textXs.copyWith(
-              color: hasError ? colors.textError : colors.textSecondary,
+          if (counter == null)
+            message!
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: message ?? const SizedBox.shrink()),
+                const SizedBox(width: 8.0),
+                counter!,
+              ],
             ),
-          )),
         ],
       ],
     );

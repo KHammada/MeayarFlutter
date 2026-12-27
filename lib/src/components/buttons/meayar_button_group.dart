@@ -11,12 +11,19 @@ class MeayarButtonGroupItem {
     this.leading,
     this.trailing,
     this.enabled = true,
+    this.selectedColor,
   });
 
   final String title;
   final Widget? leading;
   final Widget? trailing;
   final bool enabled;
+
+  /// Fill of this item while selected in a [MeayarSegmentedButton], in place of
+  /// the brand colour, e.g. `colors.backgroundError` for "absent". Its text is
+  /// `textInverse`, so pass a fill that contrasts with it. Ignored by
+  /// [MeayarButtonGroup].
+  final Color? selectedColor;
 }
 
 /// Official MEAYAR Segmented Button (Connected Button Group).
@@ -62,7 +69,7 @@ class MeayarSegmentedButton extends StatelessWidget {
       getItemColors: (index) {
         final isSelected = selectedIndex == index;
         return (
-          bg: isSelected ? colors.backgroundBrand : Colors.transparent,
+          bg: isSelected ? items[index].selectedColor ?? colors.backgroundBrand : Colors.transparent,
           fg: isSelected ? colors.textInverse : colors.textPrimary,
         );
       },
