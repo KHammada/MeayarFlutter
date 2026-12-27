@@ -69,6 +69,13 @@ class MeayarLocalizations {
     this.increaseLabel = 'زيادة',
     this.decreaseLabel = 'إنقاص',
     this.countOfTemplate = '{n} من {max}',
+    this.searchPlaceholder = 'ابحث...',
+    this.searchNoResults = 'لا نتائج لهذا البحث',
+    this.searchError = 'تعذّر تحميل النتائج',
+    this.retryLabel = 'أعد المحاولة',
+    this.loadMoreLabel = 'تحميل المزيد',
+    this.doneLabel = 'تم',
+    this.removeItemLabel = 'إزالة',
   });
 
   final Locale locale;
@@ -174,6 +181,16 @@ class MeayarLocalizations {
 
   String countOf(int count, int max) =>
       countOfTemplate.replaceFirst('{n}', '$count').replaceFirst('{max}', '$max');
+  // Search select
+  final String searchPlaceholder;
+  final String searchNoResults;
+  final String searchError;
+  final String retryLabel;
+  final String loadMoreLabel;
+  final String doneLabel;
+
+  /// Screen reader action of a selected item's chip.
+  final String removeItemLabel;
 
   String pageLabel(int page) => pageLabelTemplate.replaceFirst('{n}', '$page');
   String starsLabel(int count) => starsLabelTemplate.replaceFirst('{n}', '$count');
@@ -276,6 +293,13 @@ class MeayarLocalizations {
     increaseLabel: 'Increase',
     decreaseLabel: 'Decrease',
     countOfTemplate: '{n} of {max}',
+    searchPlaceholder: 'Search...',
+    searchNoResults: 'No results for this search',
+    searchError: 'Could not load the results',
+    retryLabel: 'Try again',
+    loadMoreLabel: 'Load more',
+    doneLabel: 'Done',
+    removeItemLabel: 'Remove',
   );
 
   /// Returns a copy with the given strings replaced, e.g. in a custom delegate.
@@ -344,6 +368,13 @@ class MeayarLocalizations {
     String? increaseLabel,
     String? decreaseLabel,
     String? countOfTemplate,
+    String? searchPlaceholder,
+    String? searchNoResults,
+    String? searchError,
+    String? retryLabel,
+    String? loadMoreLabel,
+    String? doneLabel,
+    String? removeItemLabel,
   }) {
     return MeayarLocalizations(
       locale: locale ?? this.locale,
@@ -410,6 +441,13 @@ class MeayarLocalizations {
       increaseLabel: increaseLabel ?? this.increaseLabel,
       decreaseLabel: decreaseLabel ?? this.decreaseLabel,
       countOfTemplate: countOfTemplate ?? this.countOfTemplate,
+      searchPlaceholder: searchPlaceholder ?? this.searchPlaceholder,
+      searchNoResults: searchNoResults ?? this.searchNoResults,
+      searchError: searchError ?? this.searchError,
+      retryLabel: retryLabel ?? this.retryLabel,
+      loadMoreLabel: loadMoreLabel ?? this.loadMoreLabel,
+      doneLabel: doneLabel ?? this.doneLabel,
+      removeItemLabel: removeItemLabel ?? this.removeItemLabel,
     );
   }
 

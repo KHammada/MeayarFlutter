@@ -22,6 +22,7 @@ export 'src/components/buttons/meayar_button_group.dart';
 export 'src/components/inputs/meayar_form_field_wrapper.dart';
 export 'src/components/inputs/meayar_text_field.dart';
 export 'src/components/inputs/meayar_select.dart';
+export 'src/components/inputs/meayar_search_select.dart';
 export 'src/components/inputs/meayar_otp_input.dart';
 export 'src/components/inputs/meayar_number_field.dart';
 export 'src/components/inputs/meayar_scale_input.dart';
