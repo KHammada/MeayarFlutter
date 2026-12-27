@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
 import '../../core/localization/meayar_localizations.dart';
-import '../../core/theme/meayar_colors.dart';
 import '../../core/theme/meayar_theme.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import '../../core/widgets/meayar_tap_target.dart';
@@ -67,7 +66,7 @@ class MeayarLanguageSwitcher extends StatelessWidget {
     final colors = meayar.colors;
     final brand = variant == MeayarLanguageSwitcherVariant.brand;
     final outline = variant == MeayarLanguageSwitcherVariant.outline;
-    final foreground = brand ? MeayarPrimitives.white : colors.textPrimary;
+    final foreground = brand ? colors.textInverse : colors.textPrimary;
     const radius = BorderRadius.all(Radius.circular(4.0));
     final current = _current;
 
@@ -83,7 +82,7 @@ class MeayarLanguageSwitcher extends StatelessWidget {
               borderRadius: radius,
               child: Material(
                 color: brand
-                    ? MeayarPrimitives.syrianGreen400
+                    ? colors.backgroundBrand
                     : outline
                         ? colors.backgroundSurface
                         : Colors.transparent,
@@ -94,7 +93,7 @@ class MeayarLanguageSwitcher extends StatelessWidget {
                 child: InkWell(
                   onTap: () => _showLanguages(context),
                   borderRadius: radius,
-                  hoverColor: brand ? MeayarPrimitives.syrianGreen300 : colors.backgroundMuted,
+                  hoverColor: brand ? colors.backgroundBrandHover : colors.backgroundMuted,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: 40.0, minWidth: iconOnly ? 40.0 : 0.0),
                     child: Padding(

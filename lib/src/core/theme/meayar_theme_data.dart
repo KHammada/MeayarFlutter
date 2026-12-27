@@ -11,11 +11,16 @@ class MeayarThemeData extends ThemeExtension<MeayarThemeData> {
     required this.colors,
     this.typography = const MeayarTypography(),
     this.shapes = const MeayarShapes(),
+    this.density = VisualDensity.standard,
   });
 
   final MeayarColors colors;
   final MeayarTypography typography;
   final MeayarShapes shapes;
+
+  /// How compact controls are, applied as [ThemeData.visualDensity] by
+  /// `MeayarTheme.createThemeData`. Use [VisualDensity.compact] on desktop.
+  final VisualDensity density;
 
   bool get isDark => colors.isDark;
 
@@ -32,11 +37,13 @@ class MeayarThemeData extends ThemeExtension<MeayarThemeData> {
     MeayarColors? colors,
     MeayarTypography? typography,
     MeayarShapes? shapes,
+    VisualDensity? density,
   }) {
     return MeayarThemeData(
       colors: colors ?? this.colors,
       typography: typography ?? this.typography,
       shapes: shapes ?? this.shapes,
+      density: density ?? this.density,
     );
   }
 
@@ -47,6 +54,7 @@ class MeayarThemeData extends ThemeExtension<MeayarThemeData> {
       colors: colors.lerp(other.colors, t),
       typography: typography.lerp(other.typography, t),
       shapes: shapes.lerp(other.shapes, t),
+      density: VisualDensity.lerp(density, other.density, t),
     );
   }
 
@@ -56,9 +64,10 @@ class MeayarThemeData extends ThemeExtension<MeayarThemeData> {
     return other is MeayarThemeData &&
         other.colors == colors &&
         other.typography == typography &&
-        other.shapes == shapes;
+        other.shapes == shapes &&
+        other.density == density;
   }
 
   @override
-  int get hashCode => Object.hash(colors, typography, shapes);
+  int get hashCode => Object.hash(colors, typography, shapes, density);
 }

@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-/// The official focus ring (2px white, then 2px #094239, in both modes), drawn
-/// around [child] while it or a descendant has keyboard focus.
+import '../theme/meayar_theme.dart';
+
+/// The official focus ring (2px of the surface colour, then 2px of
+/// `borderFocus`), drawn around [child] while it or a descendant has keyboard
+/// focus.
 class MeayarFocusRing extends StatefulWidget {
   const MeayarFocusRing({
     super.key,
@@ -47,13 +50,14 @@ class _MeayarFocusRingState extends State<MeayarFocusRing> {
   Widget build(BuildContext context) {
     final visible = (widget.fromAncestor ? Focus.of(context).hasPrimaryFocus : _focused) &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    final colors = MeayarTheme.of(context).colors;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
       onFocusChange: (focused) => setState(() => _focused = focused),
       child: CustomPaint(
-        foregroundPainter: visible ? _RingPainter(widget.borderRadius, widget.inset) : null,
+        foregroundPainter: visible ? _RingPainter(widget.borderRadius, widget.inset, colors.backgroundSurface, colors.borderFocus) : null,
         child: widget.child,
       ),
     );
@@ -61,10 +65,12 @@ class _MeayarFocusRingState extends State<MeayarFocusRing> {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.borderRadius, this.inset);
+  const _RingPainter(this.borderRadius, this.inset, this.gap, this.ring);
 
   final BorderRadius borderRadius;
   final bool inset;
+  final Color gap;
+  final Color ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -72,10 +78,11 @@ class _RingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawRRect(box.inflate(inset ? -3.0 : 1.0), paint..color = const Color(0xFFFFFFFF));
-    canvas.drawRRect(box.inflate(inset ? -1.0 : 3.0), paint..color = const Color(0xFF094239));
+    canvas.drawRRect(box.inflate(inset ? -3.0 : 1.0), paint..color = gap);
+    canvas.drawRRect(box.inflate(inset ? -1.0 : 3.0), paint..color = ring);
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => borderRadius != old.borderRadius || inset != old.inset;
+  bool shouldRepaint(_RingPainter old) =>
+      borderRadius != old.borderRadius || inset != old.inset || gap != old.gap || ring != old.ring;
 }
