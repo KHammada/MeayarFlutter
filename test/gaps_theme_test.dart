@@ -6,9 +6,13 @@ import 'package:meayar_flutter/src/core/widgets/meayar_focus_ring.dart';
 import 'package:meayar_flutter/src/core/widgets/meayar_tap_target.dart';
 import 'package:meayar_flutter/meayar_flutter.dart';
 
-const brand = Color(0xFF6A1B9A);
-const hover = Color(0xFF4A126C);
-const oldGreens = [Color(0xFF094239), Color(0xFF002623), Color(0xFF427F77)];
+const builtInGreens = [
+  Color(0xFF094239),
+  Color(0xFF002623),
+  Color(0xFF427F77),
+  Color(0xFF3B877B),
+  Color(0xFF53A99C),
+];
 
 Future<void> pump(WidgetTester tester, Widget child, {required MeayarThemeData data}) => tester.pumpWidget(
       MaterialApp(
@@ -20,6 +24,9 @@ Future<void> pump(WidgetTester tester, Widget child, {required MeayarThemeData d
 void main() {
   for (final base in [MeayarThemeData.light, MeayarThemeData.dark]) {
     final mode = base.isDark ? 'dark' : 'light';
+    // Dark needs a light brand, because text on it is near-black.
+    final brand = base.isDark ? const Color(0xFFCE93D8) : const Color(0xFF6A1B9A);
+    final hover = base.isDark ? const Color(0xFFE1BEE7) : const Color(0xFF4A126C);
     final data = base.copyWith(colors: base.colors.withBrand(brand, hover: hover));
     final foreground = base.isDark ? hover : brand;
 
@@ -53,7 +60,7 @@ void main() {
           ..rrect(color: data.colors.backgroundSurface)
           ..rrect(color: foreground),
       );
-      for (final green in oldGreens) {
+      for (final green in builtInGreens) {
         expect(find.byType(Scaffold), isNot(paints..rrect(color: green)));
       }
 
@@ -66,7 +73,7 @@ void main() {
 
       final theme = MeayarTheme.createThemeData(meayarData: data);
       expect(theme.floatingActionButtonTheme.backgroundColor, brand);
-      expect(oldGreens, isNot(contains(theme.colorScheme.inversePrimary)));
+      expect(builtInGreens, isNot(contains(theme.colorScheme.inversePrimary)));
     });
   }
 
@@ -75,11 +82,11 @@ void main() {
       tester,
       const MeayarSnackbarWidget(message: 'm'),
       data: MeayarThemeData.light.copyWith(
-          colors: MeayarColors.light.copyWith(backgroundInverse: brand, textInverse: hover)),
+          colors: MeayarColors.light.copyWith(backgroundInverse: Colors.purple, textInverse: Colors.pink)),
     );
     expect(tester.widget<Material>(find.ancestor(of: find.text('m'), matching: find.byType(Material)).first).color,
-        brand);
-    expect(tester.widget<Text>(find.text('m')).style!.color, hover);
+        Colors.purple);
+    expect(tester.widget<Text>(find.text('m')).style!.color, Colors.pink);
   });
 
   test('withBrand with the built-in shades reproduces the built-in themes', () {
