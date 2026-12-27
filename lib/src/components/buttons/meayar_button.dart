@@ -200,7 +200,7 @@ class MeayarButton extends StatelessWidget {
     if (loading) {
       content = Semantics(
         label: text ?? MeayarLocalizations.of(context).loadingLabel,
-        child: Center(heightFactor: 1.0, child: SizedBox(
+        child: Center(widthFactor: 1.0, heightFactor: 1.0, child: SizedBox(
           width: specs.iconSize,
           height: specs.iconSize,
           child: CircularProgressIndicator(

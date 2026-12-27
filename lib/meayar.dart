@@ -49,6 +49,8 @@ export 'src/components/feedback/meayar_tooltip.dart';
 export 'src/components/navigation/meayar_top_app_bar.dart';
 export 'src/components/navigation/meayar_navigation_bar.dart';
 export 'src/components/navigation/meayar_drawer.dart';
+export 'src/components/navigation/meayar_side_panel.dart';
+export 'src/components/navigation/meayar_action_bar.dart';
 export 'src/components/navigation/meayar_tabs.dart';
 export 'src/components/navigation/meayar_breadcrumbs.dart';
 export 'src/components/navigation/meayar_pagination.dart';

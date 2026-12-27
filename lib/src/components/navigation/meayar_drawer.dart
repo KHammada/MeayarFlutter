@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/icons/meayar_icons.dart';
@@ -23,6 +25,69 @@ class MeayarDrawerItemData {
   final IconData icon;
   final String? badge;
   final bool isSelected;
+}
+
+/// One destination row, shared by [MeayarDrawerContent] and [MeayarSidebar].
+class _NavItemTile extends StatelessWidget {
+  const _NavItemTile({required this.item, required this.onTap, required this.badgeStyle});
+
+  final MeayarDrawerItemData item;
+  final ValueChanged<MeayarDrawerItemData> onTap;
+  final TextStyle badgeStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final meayar = context.meayar;
+    final colors = meayar.colors;
+    final typography = meayar.typography;
+    final isSelected = item.isSelected;
+
+    return MeayarTapTarget(child: Material(
+      color: isSelected ? colors.backgroundBrandSubtle : Colors.transparent,
+      borderRadius: const BorderRadius.all(Radius.circular(8.0)),
+      child: Semantics(button: true, selected: isSelected, child: MeayarFocusRing(inset: true, borderRadius: const BorderRadius.all(Radius.circular(8.0)), child: InkWell(
+        onTap: () => onTap(item),
+        borderRadius: const BorderRadius.all(Radius.circular(8.0)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12.0),
+          child: Row(
+            children: [
+              Icon(
+                item.icon,
+                size: 20.0,
+                color: isSelected ? colors.iconBrand : colors.iconSecondary,
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Text(
+                  item.title,
+                  style: typography.textSmMedium.copyWith(
+                    color: isSelected ? colors.textBrand : colors.textPrimary,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+              if (item.badge != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors.backgroundBrand : colors.backgroundMuted,
+                    borderRadius: const BorderRadius.all(Radius.circular(999.0)),
+                  ),
+                  child: Text(
+                    item.badge!,
+                    textDirection: contentDirection(item.badge!),
+                    style: badgeStyle.copyWith(
+                      color: isSelected ? colors.textInverse : colors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ))),
+    ));
+  }
 }
 
 /// Official MEAYAR Drawer Content component.
@@ -161,56 +226,11 @@ class MeayarDrawerContent extends StatelessWidget {
                 child: ListView.separated(
                   itemCount: items.length,
                   separatorBuilder: (ctx, i) => const SizedBox.shrink(),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    final isSelected = item.isSelected;
-
-                    return MeayarTapTarget(child: Material(
-                      color: isSelected ? colors.backgroundBrandSubtle : Colors.transparent,
-                      borderRadius: const BorderRadius.all(Radius.circular(8.0)),
-                      child: Semantics(button: true, selected: isSelected, child: MeayarFocusRing(inset: true, borderRadius: const BorderRadius.all(Radius.circular(8.0)), child: InkWell(
-                        onTap: () => onItemSelected(item),
-                        borderRadius: const BorderRadius.all(Radius.circular(8.0)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 12.0),
-                          child: Row(
-                            children: [
-                              Icon(
-                                item.icon,
-                                size: 20.0,
-                                color: isSelected ? colors.iconBrand : colors.iconSecondary,
-                              ),
-                              const SizedBox(width: 12.0),
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  style: typography.textSmMedium.copyWith(
-                                    color: isSelected ? colors.textBrand : colors.textPrimary,
-                                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                              if (item.badge != null)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? colors.backgroundBrand : colors.backgroundMuted,
-                                    borderRadius: const BorderRadius.all(Radius.circular(999.0)),
-                                  ),
-                                  child: Text(
-                                    item.badge!,
-                                    textDirection: contentDirection(item.badge!),
-                                    style: typography.text2xsMedium.copyWith(
-                                      color: isSelected ? colors.textInverse : colors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ))),
-                    ));
-                  },
+                  itemBuilder: (context, index) => _NavItemTile(
+                    item: items[index],
+                    onTap: onItemSelected,
+                    badgeStyle: typography.text2xsMedium,
+                  ),
                 ),
               ),
 
@@ -642,6 +662,145 @@ class MeayarNavigationDrawer extends StatelessWidget {
         nationalIdLabel: nationalIdLabel,
       ),
       child: child,
+    );
+  }
+}
+
+/// A group of destinations in a [MeayarSidebar], drawn under a divider.
+class MeayarSidebarSection {
+  const MeayarSidebarSection({required this.items, this.title});
+
+  final String? title;
+  final List<MeayarDrawerItemData> items;
+}
+
+/// A permanent sidebar for wide screens. It sits beside the page content
+/// instead of sliding over it: put it first in a [Row], which places it on the
+/// right in right-to-left layouts.
+///
+/// It has no default texts and no identity fields: everything that names the
+/// organisation or the user comes from the caller. The header and [footer] stay
+/// in place while the destinations scroll.
+class MeayarSidebar extends StatelessWidget {
+  const MeayarSidebar({
+    super.key,
+    required this.onItemSelected,
+    this.items = const [],
+    this.sections = const [],
+    this.logo,
+    this.title,
+    this.subtitle,
+    this.footer,
+    this.width = 280.0,
+    this.semanticLabel,
+  });
+
+  /// Destinations shown first, without a heading.
+  final List<MeayarDrawerItemData> items;
+
+  /// Further groups, each separated from what is above it by a divider.
+  final List<MeayarSidebarSection> sections;
+
+  /// Called with the tapped item. Mark the current one with
+  /// [MeayarDrawerItemData.isSelected].
+  final ValueChanged<MeayarDrawerItemData> onItemSelected;
+
+  final Widget? logo;
+  final String? title;
+  final String? subtitle;
+  final Widget? footer;
+  final double width;
+
+  /// Names the navigation landmark for screen readers.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final meayar = context.meayar;
+    final colors = meayar.colors;
+    final typography = meayar.typography;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    Widget tile(MeayarDrawerItemData item) => _NavItemTile(
+          item: item,
+          onTap: onItemSelected,
+          badgeStyle: typography.textSmMedium,
+        );
+
+    final texts = [
+      if (title != null) Text(title!, style: typography.textMdBold.copyWith(color: colors.textPrimary)),
+      if (subtitle != null) Text(subtitle!, style: typography.textSm.copyWith(color: colors.textTertiary)),
+    ];
+    final titles = texts.isEmpty
+        ? null
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: texts);
+
+    return MeayarHitHost(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        role: SemanticsRole.navigation,
+        label: semanticLabel,
+        child: Container(
+          width: width,
+          decoration: BoxDecoration(
+            color: colors.backgroundSurface,
+            border: BorderDirectional(end: BorderSide(color: colors.borderSubtle)),
+          ),
+          child: SafeArea(
+            // The inner edge touches the page, not the screen.
+            left: !isRtl,
+            right: isRtl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (logo != null || titles != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16.0, 20.0, 16.0, 12.0),
+                    child: titles == null
+                        ? Align(alignment: AlignmentDirectional.centerStart, child: logo)
+                        : Row(
+                            children: [
+                              if (logo != null) ...[logo!, const SizedBox(width: 12.0)],
+                              Expanded(child: titles),
+                            ],
+                          ),
+                  ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                    children: [
+                      for (final item in items) tile(item),
+                      for (final section in sections) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8.0),
+                          child: MeayarDivider(),
+                        ),
+                        if (section.title != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                section.title!,
+                                style: typography.textSmMedium.copyWith(color: colors.textTertiary),
+                              ),
+                            ),
+                          ),
+                        for (final item in section.items) tile(item),
+                      ],
+                    ],
+                  ),
+                ),
+                if (footer != null) ...[
+                  const MeayarDivider(),
+                  Padding(padding: const EdgeInsets.all(12.0), child: footer),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
