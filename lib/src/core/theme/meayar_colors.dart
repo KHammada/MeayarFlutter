@@ -249,7 +249,7 @@ class MeayarColors {
 
     backgroundPage: Color(0xFF0D0D12),
     backgroundSurface: Color(0xFF1A1B25),
-    backgroundSubtle: Color(0xFF1A1B25),
+    backgroundSubtle: Color(0xFF0D0D12),
     backgroundMuted: Color(0xFF272835),
     backgroundInverse: Color(0xFFFFFFFF),
     backgroundDisabled: Color(0xFF272835),
@@ -263,7 +263,7 @@ class MeayarColors {
     backgroundInfoSubtle: Color(0xFF0B2D4C),
 
     borderDefault: Color(0xFF272835),
-    borderSubtle: Color(0xFF1A1B25),
+    borderSubtle: Color(0xFF272835),
     borderStrong: Color(0xFF666D80),
     borderBrand: Color(0xFF3B877B),
     borderError: Color(0xFFEB3B2F),
@@ -397,6 +397,32 @@ class MeayarColors {
       tagGrayBackground: tagGrayBackground ?? this.tagGrayBackground,
       tagGrayText: tagGrayText ?? this.tagGrayText,
       isDark: isDark ?? this.isDark,
+    );
+  }
+
+  /// Returns a copy with every brand token derived from [brand].
+  ///
+  /// Call it on [light] or [dark]. [hover] is the pressed and hovered brand
+  /// fill; in [dark] it is also the brand colour of text, icons and the focus
+  /// ring, so pass a shade light enough to read there. [subtle] is the tinted
+  /// brand background. Missing shades are derived from [brand].
+  ///
+  /// Text on the brand fill is [textInverse]: white in [light], near-black in
+  /// [dark]. So pass a dark [brand] to [light] and a lighter one to [dark].
+  MeayarColors withBrand(Color brand, {Color? hover, Color? subtle}) {
+    final pressed = hover ?? Color.lerp(brand, isDark ? MeayarPrimitives.white : const Color(0xFF000000), 0.25)!;
+    final tint = subtle ?? Color.alphaBlend(brand.withValues(alpha: 0.16), backgroundSurface);
+    final foreground = isDark ? pressed : brand;
+    return copyWith(
+      textBrand: foreground,
+      backgroundBrand: brand,
+      backgroundBrandHover: pressed,
+      backgroundBrandSubtle: tint,
+      borderBrand: brand,
+      borderFocus: foreground,
+      iconBrand: foreground,
+      tagPrimaryBackground: tint,
+      tagPrimaryText: foreground,
     );
   }
 

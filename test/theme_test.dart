@@ -58,17 +58,17 @@ void main() {
     expect(colorOf(tester, 'off'), const Color(0xFFA4ACB9));
   });
 
-  testWidgets('dark snackbars are outlined and the brand one keeps the light colours', (tester) async {
+  testWidgets('dark snackbars are outlined and the brand one follows the brand tokens', (tester) async {
     await pump(
       tester,
       const MeayarSnackbarWidget(message: 'm', actionLabel: 'a', style: MeayarSnackbarStyle.brand),
       data: MeayarThemeData.dark,
     );
     final material = tester.widget<Material>(find.ancestor(of: find.text('m'), matching: find.byType(Material)).first);
-    expect(material.color, const Color(0xFF094239));
+    expect(material.color, const Color(0xFF3B877B));
     expect((material.shape! as RoundedRectangleBorder).side.color, const Color(0xFF666D80));
-    expect(colorOf(tester, 'm'), Colors.white);
-    expect(colorOf(tester, 'a'), const Color(0xFFC6B893));
+    expect(colorOf(tester, 'm'), const Color(0xFF0D0D12));
+    expect(colorOf(tester, 'a'), const Color(0xFF0D0D12));
   });
 
   testWidgets('dark primary alert description is opaque', (tester) async {

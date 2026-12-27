@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/meayar_theme.dart';
+import '../../core/theme/meayar_theme_data.dart';
 import '../../core/widgets/meayar_tap_target.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import '../../core/localization/meayar_localizations.dart';
@@ -85,6 +88,7 @@ class MeayarButtonSpecs {
 
 /// Official MEAYAR Button conforming to the Syrian Digital Design System.
 /// Fully customizable with leading/trailing widgets, loading states, and RTL awareness.
+/// Its height follows the density of the MEAYAR theme; the touch area stays 48px.
 class MeayarButton extends StatelessWidget {
   const MeayarButton({
     super.key,
@@ -129,6 +133,11 @@ class MeayarButton extends StatelessWidget {
     final colors = meayar.colors;
     final typography = meayar.typography;
     final specs = MeayarButtonSpecs.get(size);
+    // A plain ThemeData is compact on desktop by itself; only a MEAYAR theme's
+    // density counts, so such apps keep their button sizes.
+    final theme = Theme.of(context);
+    final density = theme.extension<MeayarThemeData>() == null ? VisualDensity.standard : theme.visualDensity;
+    final height = math.max(0.0, specs.height + density.baseSizeAdjustment.dy);
 
     final isInteractive = enabled && !loading && onPressed != null;
 
@@ -259,8 +268,8 @@ class MeayarButton extends StatelessWidget {
         highlightColor: fg.withValues(alpha: 0.08),
         child: Container(
           // A custom child may expand to fill (Center), so it keeps the fixed height.
-          height: child != null && !loading ? specs.height : null,
-          constraints: BoxConstraints(minHeight: specs.height),
+          height: child != null && !loading ? height : null,
+          constraints: BoxConstraints(minHeight: height),
           padding: padding ?? EdgeInsets.symmetric(horizontal: specs.horizontalPadding, vertical: 2.0),
           child: content,
         ),

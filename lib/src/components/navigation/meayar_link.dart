@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/icons/meayar_icons.dart';
-import '../../core/theme/meayar_colors.dart';
 import '../../core/theme/meayar_theme.dart';
 import '../../core/widgets/meayar_focus_ring.dart';
 import '../../core/widgets/meayar_tap_target.dart';
@@ -48,12 +47,10 @@ class _MeayarLinkState extends State<MeayarLink> {
     final enabled = widget.onPressed != null;
     final hovered = enabled && _hovered;
 
-    // Dark keeps the default colour on hover: the hover token is darker than
-    // the dark page.
     final color = !enabled
         ? colors.textDisabled
-        : hovered && !colors.isDark
-            ? MeayarPrimitives.syrianGreen500
+        : hovered
+            ? colors.backgroundBrandHover
             : colors.textBrand;
     final style = switch (widget.size) {
       MeayarLinkSize.sm => typography.textSmMedium,

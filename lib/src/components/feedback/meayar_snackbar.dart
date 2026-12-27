@@ -230,21 +230,23 @@ class _MeayarSnackbarResolvedStyle {
     MeayarSnackbarStyle style,
     MeayarColors colors,
   ) {
-    // Both dark-filled styles need an outline to stand off a dark page.
+    // Keeps both filled styles apart from a dark page.
     final outline = colors.isDark ? BorderSide(color: colors.borderStrong) : BorderSide.none;
     switch (style) {
       case MeayarSnackbarStyle.inverse:
         return _MeayarSnackbarResolvedStyle(
-          bg: MeayarPrimitives.neutral900,
-          fg: Colors.white,
-          actionColor: MeayarPrimitives.syrianGold400,
+          bg: colors.backgroundInverse,
+          fg: colors.textInverse,
+          // The dark theme's inverse surface is light, so its gold is darker.
+          actionColor: colors.isDark ? MeayarPrimitives.syrianGold700 : MeayarPrimitives.syrianGold400,
           side: outline,
         );
       case MeayarSnackbarStyle.brand:
         return _MeayarSnackbarResolvedStyle(
-          bg: MeayarPrimitives.syrianGreen400,
-          fg: Colors.white,
-          actionColor: MeayarPrimitives.syrianGold400,
+          bg: colors.backgroundBrand,
+          fg: colors.textInverse,
+          // Gold does not read on the lighter dark-theme brand fill.
+          actionColor: colors.isDark ? colors.textInverse : MeayarPrimitives.syrianGold400,
           side: outline,
         );
       case MeayarSnackbarStyle.success:

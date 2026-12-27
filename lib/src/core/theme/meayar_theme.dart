@@ -63,7 +63,7 @@ class MeayarTheme extends StatelessWidget {
       onSurfaceVariant: colors.textSecondary,
       inverseSurface: colors.backgroundInverse,
       onInverseSurface: colors.textInverse,
-      inversePrimary: (isDark ? MeayarColors.light : MeayarColors.dark).textBrand,
+      inversePrimary: isDark ? colors.backgroundBrand : colors.backgroundBrandSubtle,
       surfaceContainerLowest: colors.backgroundPage,
       surfaceContainerLow: colors.backgroundSubtle,
       surfaceContainer: colors.backgroundSurface,
@@ -87,6 +87,7 @@ class MeayarTheme extends StatelessWidget {
       fontFamily: typography.fontFamily,
       textTheme: textTheme,
       extensions: [meayar],
+      visualDensity: meayar.density,
 
       // App Bar
       appBarTheme: AppBarTheme(
@@ -147,6 +148,14 @@ class MeayarTheme extends StatelessWidget {
           textStyle: typography.textSmMedium,
           padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
         ),
+      ),
+
+      // Floating Action Button
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.backgroundBrand,
+        foregroundColor: colors.textInverse,
+        shape: shapes.largeBorder,
+        extendedTextStyle: typography.textSmMedium,
       ),
 
       // Input Decoration
