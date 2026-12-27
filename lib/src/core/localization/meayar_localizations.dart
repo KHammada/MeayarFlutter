@@ -54,6 +54,8 @@ class MeayarLocalizations {
     this.nextPageLabel = 'الصفحة التالية',
     this.pageLabelTemplate = 'الصفحة {n}',
     this.removeFileLabel = 'إزالة الملف',
+    this.treeExpandLabel = 'توسيع',
+    this.treeCollapseLabel = 'طي',
     this.verificationCodeLabel = 'رمز التحقق',
     this.ratingLabel = 'التقييم',
     this.starsLabelTemplate = 'التقييم {n}',
@@ -161,6 +163,8 @@ class MeayarLocalizations {
   final String nextPageLabel;
   final String pageLabelTemplate;
   final String removeFileLabel;
+  final String treeExpandLabel;
+  final String treeCollapseLabel;
   final String verificationCodeLabel;
   final String ratingLabel;
   final String starsLabelTemplate;
@@ -282,6 +286,8 @@ class MeayarLocalizations {
     nextPageLabel: 'Next page',
     pageLabelTemplate: 'Page {n}',
     removeFileLabel: 'Remove file',
+    treeExpandLabel: 'Expand',
+    treeCollapseLabel: 'Collapse',
     verificationCodeLabel: 'Verification code',
     ratingLabel: 'Rating',
     starsLabelTemplate: 'Rate {n}',
@@ -359,6 +365,8 @@ class MeayarLocalizations {
     String? nextPageLabel,
     String? pageLabelTemplate,
     String? removeFileLabel,
+    String? treeExpandLabel,
+    String? treeCollapseLabel,
     String? verificationCodeLabel,
     String? ratingLabel,
     String? starsLabelTemplate,
@@ -434,6 +442,8 @@ class MeayarLocalizations {
       nextPageLabel: nextPageLabel ?? this.nextPageLabel,
       pageLabelTemplate: pageLabelTemplate ?? this.pageLabelTemplate,
       removeFileLabel: removeFileLabel ?? this.removeFileLabel,
+      treeExpandLabel: treeExpandLabel ?? this.treeExpandLabel,
+      treeCollapseLabel: treeCollapseLabel ?? this.treeCollapseLabel,
       verificationCodeLabel: verificationCodeLabel ?? this.verificationCodeLabel,
       ratingLabel: ratingLabel ?? this.ratingLabel,
       starsLabelTemplate: starsLabelTemplate ?? this.starsLabelTemplate,

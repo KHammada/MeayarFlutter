@@ -46,6 +46,7 @@ export 'src/components/display/meayar_list_row.dart';
 export 'src/components/display/meayar_section_header.dart';
 export 'src/components/display/meayar_description_list.dart';
 export 'src/components/display/meayar_comment.dart';
+export 'src/components/display/meayar_tree.dart';
 
 // Feedback
 export 'src/components/feedback/meayar_alert.dart';
